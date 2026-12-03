@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Projecto does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please search the [existing issues](https://github.com/jviaches/projecto/issues) first.
+
+        **Privacy:** Projecto keeps client and financial data on your computer. Do not paste real invoices, names or amounts into this issue. Blur or replace them in screenshots.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest list of steps that makes the problem happen.
+      placeholder: |
+        1. Open a project
+        2. Go to Invoices
+        3. Click ...
+        4. See the problem
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Projecto version
+      description: Shown in Settings, under About Projecto.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux (Ubuntu / Debian based)
+        - Linux (Fedora / RHEL based)
+        - Linux (Arch based)
+        - Linux (other)
+        - macOS (running from source)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Windows installer (Setup.exe)
+        - Windows portable exe
+        - Linux AppImage
+        - Flatpak
+        - Running from source (npm)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error messages
+      description: Drag images here, or paste any error text. Remember to hide private details.
+    validations:
+      required: false

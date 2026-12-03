@@ -131,7 +131,7 @@ The database uses Node's built-in `node:sqlite`, so there are **no native module
 ### Install and run
 
 ```sh
-git clone <repository-url> projecto
+git clone https://github.com/jviaches/projecto.git
 cd projecto
 npm install
 npm start
@@ -322,7 +322,7 @@ Contributions are welcome: bug reports, ideas, documentation and code.
 5. Run `npm test` and `npm run smoke` and make sure both pass.
 6. Open a pull request describing what changed and why, with a screenshot for visible changes.
 
-**Reporting a vulnerability:** please do not open a public issue. Contact the maintainers privately through the repository's security advisory feature or the contact listed on the repository page, with steps to reproduce.
+**Reporting a vulnerability:** please do not open a public issue. Report it privately through the repository's [security advisories](https://github.com/jviaches/projecto/security/advisories/new), with steps to reproduce.
 
 By contributing you agree that your contribution is licensed under the MIT License, the same as the project.
 

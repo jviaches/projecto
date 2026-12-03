@@ -4,3 +4,4 @@ out/
 *.log
 smoke-output/
 release/
+demo-output/

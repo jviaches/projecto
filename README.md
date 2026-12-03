@@ -7,6 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61dafb)
 [![Release](https://img.shields.io/github/v/release/jviaches/projecto)](https://github.com/jviaches/projecto/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078d4)
+[![Website](https://img.shields.io/badge/website-jviaches.github.io%2Fprojecto-0f766e)](https://jviaches.github.io/projecto/)
 
 Projecto is built for people who run projects of very different kinds (software, hardware, installations, construction, events, a side business, a hobby) and want one tidy place that remembers everything: every version of every file, every invoice and expense line by line, every hour worked and every change made.
 
@@ -305,8 +306,9 @@ projecto/
 │                        Reports, Tasks, Time, Notes, History
 ├── tests/               unit tests: data layer, update logic
 ├── .github/workflows/   CI (tests + build) and the release pipeline
-├── scripts/             dev server launcher and the end-to-end smoke test
+├── scripts/             dev server launcher, the end-to-end smoke test, and the recorder for the website animations (npm run demo, then make-gifs.py)
 ├── build/               application icons
+├── site/                the project website (static HTML, deployed to GitHub Pages by .github/workflows/pages.yml)
 ├── flatpak/             Flatpak recipe and AppStream metadata for Flathub (not yet built, see its README)
 ├── docs/screenshots/    images used in this README
 └── index.html, vite.config.mjs, package.json

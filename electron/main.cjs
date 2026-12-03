@@ -196,6 +196,7 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 
   if (process.env.PROJECTO_SMOKE) require('../scripts/smoke.cjs')(win, repo);
+  if (process.env.PROJECTO_DEMO) require('../scripts/demo.cjs')(win, repo);
 }
 
 // Own taskbar identity on Windows, so the taskbar shows Projecto's icon instead of Electron's
@@ -231,7 +232,7 @@ app.whenReady().then(() => {
   updater = createUpdater({ getWindow: () => win, settingsFile: path.join(app.getPath('userData'), 'settings.json') });
   registerIpc();
   createWindow();
-  if (!process.env.PROJECTO_SMOKE) updater.startQuietly();
+  if (!process.env.PROJECTO_SMOKE && !process.env.PROJECTO_DEMO) updater.startQuietly();
 });
 
 app.on('window-all-closed', () => {

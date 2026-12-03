@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const pkg = require('../package.json');
 
-const out = process.env.PROJECTO_SMOKE;
+const out = process.env.PROJECTO_SMOKE || process.env.PROJECTO_DEMO;
 const lines = [];
 const log = (s) => { lines.push(s); fs.writeFileSync(path.join(out, 'smoke.log'), lines.join('\n')); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -558,3 +558,5 @@ module.exports = function smoke(win, repo) {
     app.quit();
   });
 };
+
+module.exports.seed = seed; // reused by scripts/demo.cjs to record the website animations

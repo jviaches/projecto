@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projecto: free, open-source project manager for your desktop</title>
+  <meta name="description" content="Projecto keeps your files, invoices, tasks and time in one place. Free, open source, no subscription, and everything stays on your computer. For Windows and Linux.">
+  <link rel="canonical" href="https://jviaches.github.io/projecto/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f8f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1112" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Projecto">
+  <meta property="og:title" content="Projecto: free, open-source project manager for your desktop">
+  <meta property="og:description" content="Files, invoices, tasks and time in one place. Free, no subscription, and everything stays on your computer.">
+  <meta property="og:url" content="https://jviaches.github.io/projecto/">
+  <meta property="og:image" content="https://jviaches.github.io/projecto/media/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="media/tour.gif" as="image">
+  <link rel="stylesheet" href="style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Projecto",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Windows, Linux",
+    "description": "Free, open-source desktop project manager with versioned files, itemized invoices, tasks, notes and time tracking. All data stays on your computer.",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://jviaches.github.io/projecto/",
+    "downloadUrl": "https://github.com/jviaches/projecto/releases/latest",
+    "codeRepository": "https://github.com/jviaches/projecto",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Viacheslav Blinder", "url": "https://github.com/jviaches" }
+  }
+  </script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-download-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></symbol>
+<symbol id="i-windows-logo" viewBox="0 0 256 256"><path d="M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z"/></symbol>
+<symbol id="i-linux-logo" viewBox="0 0 256 256"><path d="M229,214.25A8,8,0,0,1,217.76,213C216.39,211.27,184,169.86,184,88A56,56,0,0,0,72,88c0,81.86-32.37,123.27-33.75,125a8,8,0,0,1-12.51-10c.15-.2,7.69-9.9,15.13-28.74C47.77,156.8,56,127.64,56,88a72,72,0,0,1,144,0c0,39.64,8.23,68.8,15.13,86.28,7.48,18.94,15.06,28.64,15.14,28.74A8,8,0,0,1,229,214.25ZM100,88a12,12,0,1,0,12,12A12,12,0,0,0,100,88Zm68,12a12,12,0,1,0-12,12A12,12,0,0,0,168,100ZM99.58,128.84a8,8,0,0,0-7.15,14.31l32,16a7.94,7.94,0,0,0,7.15,0l32-16a8,8,0,0,0-7.16-14.31L128,143.05ZM128,176a54.07,54.07,0,0,0-47,28.11,8,8,0,1,0,14,7.78,37.35,37.35,0,0,1,66,0,8,8,0,0,0,14-7.78A54.07,54.07,0,0,0,128,176Z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 256 256"><path d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/></symbol>
+<symbol id="i-prohibit" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z"/></symbol>
+<symbol id="i-hard-drives" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,64H48V152H208v48Zm0-160H48A16,16,0,0,0,32,56v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40Zm0,64H48V56H208v48ZM192,80a12,12,0,1,1-12-12A12,12,0,0,1,192,80Zm0,96a12,12,0,1,1-12-12A12,12,0,0,1,192,176Z"/></symbol>
+<symbol id="i-code" viewBox="0 0 256 256"><path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"/></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 256 256"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-star" viewBox="0 0 256 256"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></symbol>
+<symbol id="i-shield-check" viewBox="0 0 256 256"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></symbol>
+<symbol id="i-folder-simple" viewBox="0 0 256 256"><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"/></symbol>
+<symbol id="i-git-branch" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 256 256"><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
+<symbol id="i-check-square" viewBox="0 0 256 256"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM208,208V48H48V208H208Z"/></symbol>
+<symbol id="i-chart-bar" viewBox="0 0 256 256"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></symbol>
+<symbol id="i-clock-counter-clockwise" viewBox="0 0 256 256"><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Projecto home">
+      <img src="favicon.png" width="30" height="30" alt="">
+      <span>Projecto</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#why">Why Projecto</a>
+      <a href="#features">Features</a>
+      <a href="#local">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-end">
+      <a class="nav-gh" href="https://github.com/jviaches/projecto" rel="noopener">
+        <svg class="ico"><use href="#i-github-logo"/></svg><span>GitHub</span>
+      </a>
+      <a class="btn btn-primary btn-sm" href="#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <h1>Project management that is <em>free</em> and stays on your computer.</h1>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="lede">Projecto is an open-source app for files, invoices, tasks and time. No account, no subscription, no cloud.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#download" data-dl="primary"><svg class="ico"><use href="#i-download-simple"/></svg>Download</a>
+            <a class="btn btn-ghost" href="https://github.com/jviaches/projecto" rel="noopener"><svg class="ico"><use href="#i-github-logo"/></svg>View source</a>
+          </div>
+        </div>
+        <figure class="hero-shot">
+          <img class="shot" data-gif src="media/tour.gif" data-still="media/tour.png" width="1200" height="750" alt="Projecto opening a project and moving through its Files, Invoices, Tasks, Time and Notes tabs">
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Promises -->
+  <section class="section" id="why">
+    <div class="wrap why-grid">
+      <h2 class="why-title reveal">Free software you actually own.</h2>
+      <ul class="promises">
+        <li class="reveal">
+          <svg class="ico ico-lg"><use href="#i-heart"/></svg>
+          <div>
+            <h3>Free, with nothing held back</h3>
+            <p>No trial, no paid tier and no locked features. Projecto is released under the MIT license.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <svg class="ico ico-lg"><use href="#i-prohibit"/></svg>
+          <div>
+            <h3>No subscription</h3>
+            <p>Nothing renews and nothing expires. Install it once and use it for as long as you like.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <svg class="ico ico-lg"><use href="#i-hard-drives"/></svg>
+          <div>
+            <h3>Local by design</h3>
+            <p>Your projects are stored in a folder on your computer. There is no account to create and no server involved.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <svg class="ico ico-lg"><use href="#i-code"/></svg>
+          <div>
+            <h3>Open source</h3>
+            <p>The full source code is on GitHub. Read it, change it, or help improve it.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Files demo -->
+  <section class="section section-tint" id="features">
+    <div class="wrap">
+      <div class="stack reveal">
+        <h2>Every version of every file stays.</h2>
+        <p class="sub">Add a file with the same name and the old one is kept as a version. Restore any of them later.</p>
+      </div>
+      <figure class="big-shot reveal">
+        <img class="shot" data-gif loading="lazy" src="media/files.gif" data-still="media/files.png" width="1200" height="750" alt="Opening a file in Projecto and browsing its three saved versions, each with a note about what changed">
+      </figure>
+    </div>
+  </section>
+
+  <!-- Bento -->
+  <section class="section">
+    <div class="wrap">
+      <div class="stack reveal">
+        <h2>The rest of the work sits next to the files.</h2>
+        <p class="sub">Invoices, hours, tasks and reports belong to the same project, so nothing lives in a separate spreadsheet.</p>
+      </div>
+      <div class="bento">
+        <article class="cell cell-invoices reveal">
+          <div class="cell-text">
+            <h3>Itemized invoices</h3>
+            <p>Add line items with pictures and links, track what is paid or overdue, and sort any column.</p>
+          </div>
+          <img data-gif loading="lazy" src="media/invoices.gif" data-still="media/invoices.png" width="1200" height="750" alt="Sorting an invoice table by total and status, then opening an itemized invoice with product pictures">
+        </article>
+        <article class="cell cell-time reveal">
+          <div class="cell-text">
+            <h3>Time tracking</h3>
+            <p>Start a timer or log hours by hand, then see totals by section and task.</p>
+          </div>
+          <img loading="lazy" src="media/time.png" width="1000" height="484" alt="The Time tab showing a running timer, weekly totals and hours split by section">
+        </article>
+        <article class="cell cell-tasks reveal">
+          <div class="cell-text">
+            <h3>Tasks</h3>
+            <p>A simple board for what to do, what is in progress and what is done.</p>
+          </div>
+          <img loading="lazy" src="media/tasks.png" width="1000" height="455" alt="A task board with To do, In progress and Done columns">
+        </article>
+        <article class="cell cell-reports reveal">
+          <div class="cell-text">
+            <h3>Reports</h3>
+            <p>Filter business and personal spending, then export to CSV or PDF for tax time.</p>
+          </div>
+          <img data-gif loading="lazy" src="media/reports.gif" data-still="media/reports.png" width="1200" height="750" alt="The Reports page filtered to business expenses, ready to export">
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Local / privacy -->
+  <section class="section section-tint" id="local">
+    <div class="wrap local-grid">
+      <div class="reveal">
+        <h2>Your data is a folder on your disk.</h2>
+        <p class="sub">Projects, files and history live in one place on your computer. Back it up from Settings with one click, or copy the folder yourself.</p>
+        <p class="sub">The only network request Projecto makes is an optional check for new versions. You can turn it off.</p>
+      </div>
+      <div class="paths reveal" aria-label="Where Projecto stores your data">
+        <div>
+          <span class="path-os"><svg class="ico"><use href="#i-windows-logo"/></svg>Windows</span>
+          <code>%APPDATA%\Projecto\data</code>
+        </div>
+        <div>
+          <span class="path-os"><svg class="ico"><use href="#i-linux-logo"/></svg>Linux</span>
+          <code>~/.config/Projecto/data</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="stack reveal">
+        <h2>Download Projecto</h2>
+        <p class="sub" id="release-line">Free for Windows and Linux.</p>
+      </div>
+      <div class="dl-grid reveal">
+        <div class="dl-main" data-os-panel>
+          <div class="dl-os"><svg class="ico ico-lg" data-os-icon><use href="#i-windows-logo"/></svg><span data-os-name>Windows</span></div>
+          <p data-os-desc>Installer with automatic updates. Installs for your user, no administrator rights needed.</p>
+          <a class="btn btn-primary" href="https://github.com/jviaches/projecto/releases/latest" data-dl="primary"><svg class="ico"><use href="#i-download-simple"/></svg>Download</a>
+          <p class="dl-note" data-os-note>Windows may show a SmartScreen warning because the app is not code-signed yet. Choose More info, then Run anyway.</p>
+        </div>
+        <ul class="dl-others">
+          <li>
+            <div><strong>Windows installer</strong><span>Updates itself in the background</span></div>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jviaches/projecto/releases/latest" data-dl="win-setup">Download</a>
+          </li>
+          <li>
+            <div><strong>Windows portable</strong><span>One exe, runs from any folder</span></div>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jviaches/projecto/releases/latest" data-dl="win-portable">Download</a>
+          </li>
+          <li>
+            <div><strong>Linux AppImage</strong><span>Make it executable and run it. Needs libfuse2 on newer Ubuntu.</span></div>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jviaches/projecto/releases/latest" data-dl="linux">Download</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section-tint" id="faq">
+    <div class="wrap faq">
+      <h2 class="reveal">Questions</h2>
+      <div class="faq-list reveal">
+        <details>
+          <summary>Is Projecto really free?</summary>
+          <p>Yes. It is released under the MIT license, with no paid version and no ads.</p>
+        </details>
+        <details>
+          <summary>Where is my data stored?</summary>
+          <p>On your computer only, in a folder named Projecto inside your user settings folder. Nothing is uploaded and there is no account.</p>
+        </details>
+        <details>
+          <summary>Does it send my data anywhere?</summary>
+          <p>No. The only network request is an optional check for new versions, which asks GitHub for the latest release. You can switch it off in Settings.</p>
+        </details>
+        <details>
+          <summary>Why does Windows warn me when I install it?</summary>
+          <p>The installer is not code-signed yet, because signing certificates cost money. Choose More info, then Run anyway. The source code and the build workflow are public, so you can check what you are running.</p>
+        </details>
+        <details>
+          <summary>Does it run on macOS?</summary>
+          <p>There is no macOS download yet. If you are comfortable with Node.js you can run it from source, as described in the README.</p>
+        </details>
+        <details>
+          <summary>How do I report a bug or ask for a feature?</summary>
+          <p>Open an issue on <a href="https://github.com/jviaches/projecto/issues" rel="noopener">GitHub</a>. Pull requests are welcome too.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing -->
+  <section class="closing">
+    <div class="wrap closing-in reveal">
+      <h2>Free to download, free to keep.</h2>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#download"><svg class="ico"><use href="#i-download-simple"/></svg>Download</a>
+        <a class="btn btn-ghost" href="https://github.com/jviaches/projecto" rel="noopener"><svg class="ico"><use href="#i-star"/></svg>Star on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="#top"><img src="favicon.png" width="26" height="26" alt=""><span>Projecto</span></a>
+      <p>Copyright 2026 Viacheslav Blinder. Released under the MIT license.</p>
+    </div>
+    <nav class="foot-links" aria-label="Project links">
+      <a href="https://github.com/jviaches/projecto" rel="noopener">Source code</a>
+      <a href="https://github.com/jviaches/projecto/releases" rel="noopener">Releases</a>
+      <a href="https://github.com/jviaches/projecto/issues" rel="noopener">Issues</a>
+      <a href="https://github.com/jviaches/projecto/blob/main/LICENSE" rel="noopener">License</a>
+      <a href="https://github.com/jviaches/projecto/security/advisories/new" rel="noopener">Report a vulnerability</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

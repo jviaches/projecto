@@ -8,6 +8,7 @@
     "start": "vite build && electron .",
     "test": "node --test tests/repo.test.cjs tests/updates.test.cjs",
     "smoke": "vite build && node scripts/run-smoke.mjs",
+    "demo": "vite build && node scripts/run-demo.mjs",
     "dist": "vite build && electron-builder --publish never",
     "dist:win": "vite build && electron-builder --win --publish never",
     "dist:linux": "vite build && electron-builder --linux --publish never"

@@ -1,0 +1,25 @@
+{
+  "name": "projecto",
+  "version": "1.0.0",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "test": "node --test tests/repo.test.cjs",
+    "smoke": "vite build && node scripts/run-smoke.mjs"
+  },
+  "license": "MIT",
+  "description": "Desktop project manager: sections, versioned files, invoices, tasks, notes and full history.",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.0",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "productName": "Projecto",
+  "private": true
+}

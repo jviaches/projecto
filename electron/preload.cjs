@@ -1,0 +1,20 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('projecto', {
+  call: (method, ...args) => ipcRenderer.invoke('api', method, args),
+  pickFiles: (opts) => ipcRenderer.invoke('sys:pickFiles', opts),
+  openVersion: (versionId) => ipcRenderer.invoke('sys:openVersion', versionId),
+  saveVersionAs: (versionId) => ipcRenderer.invoke('sys:saveVersionAs', versionId),
+  saveEditedVersion: (payload) => ipcRenderer.invoke('sys:saveEditedVersion', payload),
+  openDataDir: () => ipcRenderer.invoke('sys:openDataDir'),
+  backup: () => ipcRenderer.invoke('sys:backup'),
+  saveCsv: (payload) => ipcRenderer.invoke('sys:saveCsv', payload),
+  savePdf: (payload) => ipcRenderer.invoke('sys:savePdf', payload),
+  // Electron no longer exposes File.path; this resolves the disk path of a dropped file.
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  onOpenedFileChanged: (cb) => {
+    const handler = (_e, info) => cb(info);
+    ipcRenderer.on('opened-file-changed', handler);
+    return () => ipcRenderer.removeListener('opened-file-changed', handler);
+  },
+});

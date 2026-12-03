@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Projecto
+GenericName=Project manager
+Comment=Manage projects, files, invoices, tasks and notes on your own computer
+Exec=projecto %U
+Icon=io.github.jviaches.Projecto
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=projects;invoices;tasks;notes;files;time tracking;
+StartupWMClass=Projecto

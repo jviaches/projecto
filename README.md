@@ -307,6 +307,7 @@ projecto/
 ├── .github/workflows/   CI (tests + build) and the release pipeline
 ├── scripts/             dev server launcher and the end-to-end smoke test
 ├── build/               application icons
+├── flatpak/             Flatpak recipe and AppStream metadata for Flathub (not yet built, see its README)
 ├── docs/screenshots/    images used in this README
 └── index.html, vite.config.mjs, package.json
 ```

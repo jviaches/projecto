@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jviaches.Projecto</id>
+
+  <name>Projecto</name>
+  <summary>Local project and invoice manager</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="io.github.jviaches">
+    <name>Viacheslav Blinder</name>
+  </developer>
+
+  <description>
+    <p>
+      Projecto keeps everything about a piece of work in one place: files with full version history,
+      itemized invoices, tasks, notes and time tracking. It works for any kind of project, from client
+      work to a home renovation.
+    </p>
+    <p>All your data stays on your computer. There is no account and no cloud service.</p>
+    <ul>
+      <li>Sections for each project, with favorites and A to Z sorting</li>
+      <li>Versioned files: every change is kept and can be restored</li>
+      <li>Itemized invoices with taxes, statuses and sortable tables</li>
+      <li>Tasks, notes and time tracking</li>
+      <li>Business and personal projects, with reports exported as CSV or PDF</li>
+      <li>One-click backup of the whole data folder</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.jviaches.Projecto.desktop</launchable>
+
+  <url type="homepage">https://github.com/jviaches/projecto</url>
+  <url type="bugtracker">https://github.com/jviaches/projecto/issues</url>
+  <url type="vcs-browser">https://github.com/jviaches/projecto</url>
+
+  <categories>
+    <category>Office</category>
+    <category>ProjectManagement</category>
+  </categories>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/jviaches/projecto/v1.0.0/docs/screenshots/overview.png</image>
+      <caption>All your projects at a glance</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jviaches/projecto/v1.0.0/docs/screenshots/files.png</image>
+      <caption>Files with version history</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jviaches/projecto/v1.0.0/docs/screenshots/invoices.png</image>
+      <caption>Itemized, sortable invoices</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/jviaches/projecto/v1.0.0/docs/screenshots/reports.png</image>
+      <caption>Reports you can export as CSV or PDF</caption>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.0.0" date="2026-12-03">
+      <description>
+        <p>First public release.</p>
+      </description>
+      <url type="details">https://github.com/jviaches/projecto/releases/tag/v1.0.0</url>
+    </release>
+  </releases>
+</component>

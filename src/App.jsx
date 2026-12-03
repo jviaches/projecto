@@ -300,7 +300,10 @@ function SettingsModal({ onClose }) {
         <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace('https://', '')}</a>
         <span>License</span><span>MIT</span>
       </div>
-      {info && (
+      {info?.updateMode === 'store' && (
+        <p className="muted small">Updates for this copy come from Flathub through your software center, so Projecto does not check for them itself and sends nothing over the network.</p>
+      )}
+      {info && info.updateMode !== 'store' && (
         <>
           <div className="row gap update-row">
             <Button icon="refresh" disabled={checking} onClick={() => sys.checkUpdate().catch(error)}>{checking ? 'Checking…' : 'Check for updates'}</Button>

@@ -1,0 +1,53 @@
+# Flatpak recipe for Projecto. See flatpak/README.md for how to build and test it.
+app-id: io.github.jviaches.Projecto
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+command: projecto.sh
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # No network permission: Projecto keeps everything on this computer, and Flathub delivers updates.
+  # Files are picked through the desktop file chooser portal, which grants access to just those files.
+
+modules:
+  - name: projecto
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node24/bin
+      env:
+        XDG_CACHE_HOME: /run/build/projecto/flatpak-node/cache
+        npm_config_cache: /run/build/projecto/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+    build-commands:
+      # Dependencies come from generated-sources.json (made with flatpak-node-generator), never the network.
+      - npm ci --offline
+      - npm run build
+      - . flatpak-node/electron-builder-arch-args.sh && npx electron-builder --linux --dir $ELECTRON_BUILDER_ARCH_ARGS -c.linux.executableName=projecto --publish never
+      - cp -a release/linux-unpacked /app/projecto
+      - install -Dm755 flatpak/projecto.sh /app/bin/projecto.sh
+      - install -Dm644 flatpak/io.github.jviaches.Projecto.desktop -t /app/share/applications
+      - install -Dm644 flatpak/io.github.jviaches.Projecto.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 build/icon-256.png /app/share/icons/hicolor/256x256/apps/io.github.jviaches.Projecto.png
+    sources:
+      # Local testing: build from this checkout. For the Flathub submission, replace this with the release archive:
+      #   - type: archive
+      #     url: https://github.com/jviaches/projecto/archive/refs/tags/vX.Y.Z.tar.gz
+      #     sha256: <sha256 of that file>
+      - type: dir
+        path: ..
+        skip:
+          - node_modules
+          - dist
+          - release
+          - smoke-output
+          - .git
+      - generated-sources.json

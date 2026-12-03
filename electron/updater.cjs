@@ -6,10 +6,12 @@ const { REPO_URL, LATEST_API, isNewer, readLatestRelease } = require('./updates.
 /**
  * How this copy of Projecto can update itself:
  *  - 'auto'   the Windows installer and the Linux AppImage download the new version and install it on restart
+ *  - 'store'  installed from a package store (Flatpak/Flathub): the store updates it, so Projecto never checks
  *  - 'manual' the portable Windows build, a source checkout, or anything else: we only tell the user that a
  *             newer release exists and link to it (a portable exe cannot replace itself)
  */
 function detectMode() {
+  if (process.env.FLATPAK_ID) return 'store';
   if (!app.isPackaged) return 'manual';
   if (process.platform === 'win32') return process.env.PORTABLE_EXECUTABLE_FILE ? 'manual' : 'auto';
   if (process.platform === 'linux') return process.env.APPIMAGE ? 'auto' : 'manual';
@@ -66,7 +68,7 @@ function createUpdater({ getWindow, settingsFile }) {
 
   /** `userInitiated`: errors are shown; for the quiet check at start-up they are swallowed. */
   async function check(userInitiated = false) {
-    if (busy || status.state === 'downloading' || status.state === 'ready') return status;
+    if (mode === 'store' || busy || status.state === 'downloading' || status.state === 'ready') return status;
     busy = true;
     try {
       if (mode === 'auto') {
@@ -89,7 +91,7 @@ function createUpdater({ getWindow, settingsFile }) {
 
   /** Quiet check a few seconds after start-up, if the user has not switched it off. */
   function startQuietly() {
-    if (!app.isPackaged || !getAutoCheck()) return;
+    if (mode === 'store' || !app.isPackaged || !getAutoCheck()) return;
     setTimeout(() => check(false), 8000).unref?.();
   }
 

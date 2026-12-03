@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, PROJECT_STATUS } from './api.js';
+import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL } from './api.js';
 import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton } from './ui.jsx';
 import Home from './views/Home.jsx';
 import Reports from './views/Reports.jsx';
@@ -111,12 +111,18 @@ function Shell() {
           )}
         </div>
         <SideTimer onOpen={(id) => openProject(id, { tab: 'time' })} />
+        <UpdateNotice onDetails={() => setSettings(true)} />
         <div className="side-foot">
           <label className="toggle">
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             Show archived
           </label>
-          <IconButton icon="settings" title="Data & backup" onClick={() => setSettings(true)} />
+          <span className="side-foot-icons">
+            <a className="icon-btn" href={REPO_URL} target="_blank" rel="noreferrer" title="Projecto on GitHub" aria-label="Projecto on GitHub">
+              <Icon name="github" />
+            </a>
+            <IconButton icon="settings" title="Settings, backup and updates" onClick={() => setSettings(true)} />
+          </span>
         </div>
       </aside>
 
@@ -219,18 +225,65 @@ function SearchPalette({ onClose, onPick }) {
   );
 }
 
-function SettingsModal({ onClose }) {
-  const info = useData(() => api('info'), []);
-  const { toast, error } = useFeedback();
+// ---- updates: one shared subscription for the sidebar notice and the settings dialog ----
+function useUpdateInfo() {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let live = true;
+    sys.appInfo().then((i) => live && setInfo(i)).catch(() => {});
+    const off = onUpdateStatus((status) => setInfo((i) => (i ? { ...i, status } : i)));
+    return () => { live = false; off(); };
+  }, []);
+  return info;
+}
+
+function updateLine(info) {
+  const s = info.status || {};
+  if (s.state === 'checking') return 'Checking for updates…';
+  if (s.state === 'downloading') return `Downloading version ${s.version}… ${s.percent || 0}%`;
+  if (s.state === 'ready') return `Version ${s.version} is ready. It installs when you restart.`;
+  if (s.state === 'available') return `Version ${s.version} is available.`;
+  if (s.state === 'none') return 'You have the latest version.';
+  if (s.state === 'error') return `Could not check for updates: ${s.message}`;
+  return '';
+}
+
+function UpdateNotice({ onDetails }) {
+  const info = useUpdateInfo();
+  const { error } = useFeedback();
+  const s = info?.status;
+  if (!s || !['ready', 'downloading', 'available'].includes(s.state)) return null;
   return (
-    <Modal title="Data & backup" onClose={onClose} width={560} footer={<Button onClick={onClose}>Close</Button>}>
+    <div className="update-notice" role="status">
+      <strong>{s.state === 'downloading' ? 'Downloading update…' : `Update ${s.version} ${s.state === 'ready' ? 'ready' : 'available'}`}</strong>
+      {s.state === 'downloading' && <div className="update-bar"><span style={{ width: `${s.percent || 0}%` }} /></div>}
+      <div className="update-actions">
+        {s.state === 'ready' && <Button size="sm" variant="primary" icon="refresh" onClick={() => sys.installUpdate().catch(error)}>Restart to update</Button>}
+        {s.state === 'available' && <a className="btn btn-primary btn-sm" href={s.url} target="_blank" rel="noreferrer"><Icon name="download" size={14} /><span>Download</span></a>}
+        <button type="button" className="link small" onClick={onDetails}>Details</button>
+      </div>
+    </div>
+  );
+}
+
+function SettingsModal({ onClose }) {
+  const data = useData(() => api('info'), []);
+  const info = useUpdateInfo();
+  const { toast, error } = useFeedback();
+  const checking = info?.status?.state === 'checking';
+  const [autoCheck, setAuto] = useState(null);
+  useEffect(() => { if (info && autoCheck === null) setAuto(info.autoCheck); }, [info, autoCheck]);
+  const toggleAutoCheck = (on) => { setAuto(on); sys.setAutoCheck(on).catch(error); };
+  return (
+    <Modal title="Settings" onClose={onClose} width={580} footer={<Button onClick={onClose}>Close</Button>}>
+      <h3 className="settings-head">Data &amp; backup</h3>
       <p className="muted">
         Everything is stored on this computer: a SQLite database plus a storage folder holding every version of every file.
         Identical files are stored only once.
       </p>
       <div className="kv">
-        <span>Database</span><code>{info.data?.dbPath}</code>
-        <span>File storage</span><code>{info.data?.storageDir}</code>
+        <span>Database</span><code>{data.data?.dbPath}</code>
+        <span>File storage</span><code>{data.data?.storageDir}</code>
       </div>
       <div className="row gap">
         <Button icon="folder" onClick={() => sys.openDataDir().catch(error)}>Open data folder</Button>
@@ -239,6 +292,36 @@ function SettingsModal({ onClose }) {
           Back up to folder…
         </Button>
       </div>
+
+      <h3 className="settings-head">About Projecto</h3>
+      <div className="kv">
+        <span>Version</span><code>{info?.version || '…'}</code>
+        <span>Source code</span>
+        <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace('https://', '')}</a>
+        <span>License</span><span>MIT</span>
+      </div>
+      {info && (
+        <>
+          <div className="row gap update-row">
+            <Button icon="refresh" disabled={checking} onClick={() => sys.checkUpdate().catch(error)}>{checking ? 'Checking…' : 'Check for updates'}</Button>
+            {info.status?.state === 'ready' && <Button variant="primary" onClick={() => sys.installUpdate().catch(error)}>Restart to update</Button>}
+            {info.status?.state === 'available' && <a className="btn btn-primary" href={info.status.url} target="_blank" rel="noreferrer"><Icon name="download" size={16} /><span>Download {info.status.version}</span></a>}
+            <span className={info.status?.state === 'error' ? 'text-red' : 'muted'}>{updateLine(info)}</span>
+          </div>
+          <label className="toggle">
+            <input type="checkbox" checked={!!autoCheck} onChange={(e) => toggleAutoCheck(e.target.checked)} />
+            Check for updates when Projecto starts
+          </label>
+          <p className="muted small">
+            {info.updateMode === 'auto'
+              ? 'Updates download in the background and install when you restart. Your data is never touched.'
+              : info.packaged
+                ? 'This copy cannot replace itself, so Projecto tells you when a newer release exists and links to the download.'
+                : 'Running from source: update with git pull and npm install. Projecto only tells you when a newer release exists.'}
+            {' '}The only thing sent is a request to github.com asking for the latest release.
+          </p>
+        </>
+      )}
     </Modal>
   );
 }

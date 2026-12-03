@@ -6,20 +6,94 @@
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "start": "vite build && electron .",
-    "test": "node --test tests/repo.test.cjs",
-    "smoke": "vite build && node scripts/run-smoke.mjs"
+    "test": "node --test tests/repo.test.cjs tests/updates.test.cjs",
+    "smoke": "vite build && node scripts/run-smoke.mjs",
+    "dist": "vite build && electron-builder --publish never",
+    "dist:win": "vite build && electron-builder --win --publish never",
+    "dist:linux": "vite build && electron-builder --linux --publish never"
   },
   "license": "MIT",
   "description": "Desktop project manager: sections, versioned files, invoices, tasks, notes and full history.",
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "vite": "^8.4.1"
   },
   "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "electron-updater": "^6.8.11"
   },
   "productName": "Projecto",
-  "private": true
+  "private": true,
+  "author": {
+    "name": "Viacheslav Blinder",
+    "url": "https://github.com/jviaches"
+  },
+  "homepage": "https://github.com/jviaches/projecto",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jviaches/projecto.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jviaches/projecto/issues"
+  },
+  "build": {
+    "appId": "app.projecto.desktop",
+    "productName": "Projecto",
+    "copyright": "Copyright © 2026 Viacheslav Blinder",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "jviaches",
+        "repo": "projecto",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Projecto-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Projecto-${version}-portable.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office",
+      "synopsis": "Desktop project manager",
+      "artifactName": "Projecto-${version}.${ext}"
+    }
+  }
 }

@@ -2,6 +2,7 @@
 const { app } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const pkg = require('../package.json');
 
 const out = process.env.PROJECTO_SMOKE;
 const lines = [];
@@ -247,6 +248,21 @@ module.exports = function smoke(win, repo) {
       await step('unstar inventory', () => js("(() => { const r = [...document.querySelectorAll('.side-favorites .side-project-row')].find((e) => e.textContent.includes('Inventory')); r.querySelector('.side-fav').click(); return true; })()"));
       await wait(300);
       await step('favorites after removal', async () => (await sideNames('.side-favorites')) === 'Warehouse solar installation');
+
+      // GitHub link and the About / updates section of Settings
+      const repoUrl = 'https://github.com/jviaches/projecto';
+      await step('github link in sidebar', () => js(`document.querySelector('.side-foot a[href="${repoUrl}"]')?.target === '_blank'`));
+      await step('open settings', () => js("(() => { document.querySelector('.side-foot .icon-btn[title^=\"Settings\"]').click(); return true; })()"));
+      await wait(500);
+      await shot('02f-settings-about');
+      const about = await js("document.querySelector('.modal')?.textContent || ''");
+      log(`about: version ${pkg.version} shown=${about.includes(pkg.version)}`);
+      await step('about shows version', () => about.includes(`Version${pkg.version}`));
+      await step('about links to the repository', () => js(`!!document.querySelector('.modal a[href="${repoUrl}"]')`));
+      await step('update controls present', () => about.includes('Check for updates') && about.includes('Check for updates when Projecto starts'));
+      await step('no update notice in sidebar', () => js("!document.querySelector('.update-notice')"));
+      await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+      await wait(200);
 
       await step('open project', () => click('Warehouse solar installation', '.side-project'));
       await wait(300);

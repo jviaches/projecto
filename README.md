@@ -5,7 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f)
 ![React](https://img.shields.io/badge/React-19-61dafb)
-![Platform](https://img.shields.io/badge/platform-Windows-0078d4)
+[![Release](https://img.shields.io/github/v/release/jviaches/projecto)](https://github.com/jviaches/projecto/releases/latest)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078d4)
 
 Projecto is built for people who run projects of very different kinds (software, hardware, installations, construction, events, a side business, a hobby) and want one tidy place that remembers everything: every version of every file, every invoice and expense line by line, every hour worked and every change made.
 
@@ -29,6 +30,7 @@ There is no account, no login, no cloud and no subscription. Your data is a SQLi
 - [Project structure](#project-structure)
 - [How it works](#how-it-works)
 - [Roadmap and known limits](#roadmap-and-known-limits)
+- [Releasing](#releasing-maintainers)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -119,16 +121,44 @@ Every change (uploads, edits, status changes, moves, deletions, invoice line edi
 
 ## Getting started
 
-Projecto is currently run from source. There is no installer yet (see the [roadmap](#roadmap-and-known-limits)).
+### Download
 
-### Requirements
+Get the latest build from the **[Releases page](https://github.com/jviaches/projecto/releases/latest)**:
 
-- **Node.js 22.13 or newer** (24+ recommended) and npm
-- **Windows 10 or 11**. Projecto is developed and tested on Windows. Electron also runs on macOS and Linux and nothing in the code is Windows-specific apart from the icon and taskbar handling, but those platforms have not been tested.
+| File | For | Updates itself |
+| --- | --- | --- |
+| `Projecto-Setup-<version>.exe` | **Windows installer.** Installs for the current user (no administrator rights needed) and adds a Start menu shortcut. | Yes |
+| `Projecto-<version>-portable.exe` | **Standalone Windows app.** Nothing to install: run it from any folder or a USB stick. | Tells you when a new release exists and links to it |
+| `Projecto-<version>.AppImage` | **Linux** (x64). Standalone: make it executable and run it. | Yes |
+
+**Windows:** the builds are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Choose *More info*, then *Run anyway*.
+
+**Linux:**
+
+```sh
+chmod +x Projecto-*.AppImage
+./Projecto-*.AppImage
+```
+
+AppImages need FUSE 2 (`libfuse2`, on Ubuntu 22.04+ `sudo apt install libfuse2`). The Linux build is produced by the release pipeline and has had less testing than the Windows build, so please report any problems.
+
+### Updates
+
+- The installer and the AppImage **download new releases in the background** and install them when you restart. A notice appears in the sidebar when an update is ready.
+- The portable build cannot replace itself, so it shows a notice with a link to the new release instead.
+- **Settings** (gear icon, bottom-left) shows the version, a *Check for updates* button, and a switch to stop the automatic check at start-up.
+- Updating never touches your data folder.
+
+### Run from source
+
+#### Requirements
+
+- **Node.js 22.13 or newer** (24+ recommended) and npm.
+- Any platform Electron supports. Projecto is developed on Windows; Linux builds are made by the release pipeline; macOS is untested.
 
 The database uses Node's built-in `node:sqlite`, so there are **no native modules to compile** and no extra tools to install.
 
-### Install and run
+#### Install and run
 
 ```sh
 git clone https://github.com/jviaches/projecto.git
@@ -139,7 +169,7 @@ npm start
 
 `npm start` builds the UI and opens the app.
 
-### Try it with your own data folder
+#### Try it with your own data folder
 
 By default Projecto stores data in your user profile (see [Your data](#your-data)). To experiment without touching it, point it at another folder:
 
@@ -213,7 +243,8 @@ data/
 ## Privacy and security
 
 - **Local only.** Projecto has no server, no account and no telemetry. It does not send your data anywhere.
-- The only network activity is when *you* click a link (for example a product page on an invoice line), which opens in your default browser.
+- The only network activity of the app itself is the **update check**: a request to `github.com` asking for the latest release of this repository, and, for the installer and AppImage, downloading the new version from the same place. No information about you or your data is sent. You can turn the automatic check off in Settings.
+- Otherwise the network is only used when *you* click a link (for example a product page on an invoice line), which opens in your default browser.
 - The window is hardened: context isolation on, Node integration off, renderer sandboxed, and a strict Content-Security-Policy in production builds (`default-src 'self'`, no remote scripts, no remote connections).
 - The renderer can only call an explicit allow-list of data methods (`API_METHODS` in `electron/main.cjs`). Anything else is refused.
 - Stored files are served to the UI through a private `projecto://` protocol that only resolves known file versions and images by id or hash.
@@ -233,8 +264,10 @@ npm install        # install dependencies
 npm start          # build the UI and open the app
 npm run dev        # development mode with live reload (Vite dev server + Electron)
 npm run build      # build the UI into dist/ only
-npm test           # data-layer unit tests (Node's built-in test runner)
+npm test           # unit tests (Node's built-in test runner)
 npm run smoke      # end-to-end check: clicks through every screen with demo data
+npm run dist:win   # build the Windows installer and portable exe into release/
+npm run dist:linux # build the Linux AppImage (run this on Linux)
 ```
 
 ### Tests
@@ -260,6 +293,8 @@ projecto/
 │   ├── main.cjs         window, IPC, file dialogs, opening/watching files, CSV/PDF export, backup
 │   ├── preload.cjs      the small, safe API exposed to the UI
 │   ├── repo.cjs         SQLite schema, migrations, every data operation and the history log
+│   ├── updater.cjs      in-app update check and download (electron-updater, GitHub releases)
+│   ├── updates.cjs      version comparison and release parsing, kept free of Electron so it is testable
 │   └── storage.cjs      content-addressed file store (SHA-256)
 ├── src/
 │   ├── App.jsx          shell: sidebar, routing, favorites, timer widget
@@ -268,7 +303,8 @@ projecto/
 │   ├── styles.css       all styling, including print styles for the PDF export
 │   └── views/           one file per screen: Home, Project, Files, Invoices,
 │                        Reports, Tasks, Time, Notes, History
-├── tests/               unit tests for the data layer
+├── tests/               unit tests: data layer, update logic
+├── .github/workflows/   CI (tests + build) and the release pipeline
 ├── scripts/             dev server launcher and the end-to-end smoke test
 ├── build/               application icons
 ├── docs/screenshots/    images used in this README
@@ -299,8 +335,9 @@ projecto/
 
 Honest list of what is not there yet:
 
-- No installer or auto-update. Run from source with `npm start`.
-- Windows is the only tested platform.
+- The Windows and Linux builds are **not code-signed**, so Windows SmartScreen shows a warning on first run.
+- The portable Windows build cannot update itself (it only announces new releases).
+- There is no macOS build. Windows is the best-tested platform.
 - Single user, single computer. There is no sync or sharing between devices; use the backup or copy the data folder.
 - No data encryption at rest.
 - Tax handling is limited to GST/HST/QST presets and a free tax amount. There are no per-category expense codes (for example CRA T2125 lines).
@@ -308,6 +345,18 @@ Honest list of what is not there yet:
 - The UI is in English only.
 
 Ideas and pull requests for any of these are welcome.
+
+---
+
+## Releasing (maintainers)
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) for Windows and Linux.
+
+1. Bump `version` in `package.json` and commit it.
+2. Tag and push: `git tag v1.1.0 && git push origin v1.1.0`. The tag must match the version.
+3. The pipeline runs the tests, builds the installer, the portable exe and the AppImage, and publishes them as a GitHub release together with `latest.yml` and `latest-linux.yml`. Installed copies find the new version through those two files.
+
+To build locally instead: `npm run dist:win` (on Windows) or `npm run dist:linux` (on Linux). The results appear in `release/`.
 
 ---
 

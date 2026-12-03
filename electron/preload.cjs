@@ -8,6 +8,15 @@ contextBridge.exposeInMainWorld('projecto', {
   saveEditedVersion: (payload) => ipcRenderer.invoke('sys:saveEditedVersion', payload),
   openDataDir: () => ipcRenderer.invoke('sys:openDataDir'),
   backup: () => ipcRenderer.invoke('sys:backup'),
+  appInfo: () => ipcRenderer.invoke('sys:appInfo'),
+  checkUpdate: () => ipcRenderer.invoke('sys:checkUpdate'),
+  installUpdate: () => ipcRenderer.invoke('sys:installUpdate'),
+  setAutoCheck: (on) => ipcRenderer.invoke('sys:setAutoCheck', !!on),
+  onUpdateStatus: (cb) => {
+    const handler = (_e, status) => cb(status);
+    ipcRenderer.on('update-status', handler);
+    return () => ipcRenderer.removeListener('update-status', handler);
+  },
   saveCsv: (payload) => ipcRenderer.invoke('sys:saveCsv', payload),
   savePdf: (payload) => ipcRenderer.invoke('sys:savePdf', payload),
   // Electron no longer exposes File.path; this resolves the disk path of a dropped file.

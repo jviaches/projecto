@@ -26,8 +26,10 @@ export const sys = new Proxy({}, {
   },
 });
 
+export const REPO_URL = 'https://github.com/jviaches/projecto';
 export const pathForFile = (file) => bridge.pathForFile(file);
 export const onOpenedFileChanged = (cb) => bridge.onOpenedFileChanged(cb);
+export const onUpdateStatus = (cb) => bridge.onUpdateStatus(cb);
 
 // ---- data refresh: any mutation bumps `rev`, and every useData re-fetches ----
 export const DataContext = createContext({ rev: 0, bump: () => {} });

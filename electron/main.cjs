@@ -5,6 +5,7 @@ const fsp = require('node:fs/promises');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { Repo, IMAGE_EXTS } = require('./repo.cjs');
+const { createUpdater } = require('./updater.cjs');
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const dataDir = process.env.PROJECTO_DATA_DIR || path.join(app.getPath('userData'), 'data');
@@ -17,6 +18,7 @@ protocol.registerSchemesAsPrivileged([
 
 let repo;
 let win;
+let updater;
 
 // Methods of Repo the renderer may call. Anything else is refused.
 const API_METHODS = new Set([
@@ -107,6 +109,12 @@ function registerIpc() {
   });
 
   ipcMain.handle('sys:openDataDir', () => shell.openPath(dataDir));
+
+  // About / updates
+  ipcMain.handle('sys:appInfo', () => updater.info());
+  ipcMain.handle('sys:checkUpdate', () => updater.check(true));
+  ipcMain.handle('sys:installUpdate', () => updater.installNow());
+  ipcMain.handle('sys:setAutoCheck', (_e, on) => updater.setAutoCheck(on));
 
   // Reports: save CSV text (with a BOM so Excel reads accents and $ correctly) or the current page as PDF.
   const safeName = (n, ext) => `${String(n || 'report').replace(/[\/:*?"<>|]+/g, '-').slice(0, 120)}.${ext}`;
@@ -220,8 +228,10 @@ app.whenReady().then(() => {
     }
   });
 
+  updater = createUpdater({ getWindow: () => win, settingsFile: path.join(app.getPath('userData'), 'settings.json') });
   registerIpc();
   createWindow();
+  if (!process.env.PROJECTO_SMOKE) updater.startQuietly();
 });
 
 app.on('window-all-closed', () => {

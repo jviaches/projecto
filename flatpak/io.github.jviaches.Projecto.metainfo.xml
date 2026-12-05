@@ -62,6 +62,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.0" date="2026-12-05">
+      <description>
+        <ul>
+          <li>Save an invoice to a client as a clean PDF with your logo, business details and payment instructions.</li>
+          <li>New PDF viewer: 70% or full screen, zoom with the mouse wheel, and pin comments to any spot on a page.</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/jviaches/projecto/releases/tag/v1.1.0</url>
+    </release>
     <release version="1.0.0" date="2026-12-03">
       <description>
         <p>First public release.</p>

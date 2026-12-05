@@ -60,6 +60,7 @@ Split a project into sections (for example *Hardware*, *Software*, *Installation
 - Identical content is stored once (content-addressed storage), and uploading an unchanged file is detected.
 - **Edit in place:** open a file from Projecto, edit and save it in its own program, and Projecto offers to store the edit as a new version.
 - Categories, tags and descriptions; a Trash with undo.
+- **PDF viewer with comments.** Click a PDF to read it in the built-in viewer: 70% of the window or full screen, zoom with the mouse wheel (Ctrl + wheel always zooms, Shift + wheel always scrolls; a toggle switches the plain wheel between zooming and scrolling), jump between pages, and **pin comments** to any spot on a page. Comments can be edited, marked resolved and deleted. They are kept per version inside Projecto and never change the PDF file.
 
 ### Itemized invoices
 

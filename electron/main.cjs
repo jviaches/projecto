@@ -14,8 +14,11 @@ const openDir = path.join(os.tmpdir(), 'projecto-open');
 
 // Serves stored file versions to the UI for previews: projecto://version/<id>
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'projecto', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  { scheme: 'projecto', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
+
+// the PDF viewer reads these through fetch() from the app page, which counts as another origin
+const CORS = { 'access-control-allow-origin': '*' };
 
 let repo;
 let win;
@@ -28,6 +31,7 @@ const API_METHODS = new Set([
   'listSections', 'createSection', 'updateSection', 'deleteSection', 'sectionUsage', 'reorderSections',
   'listFiles', 'getFile', 'addFiles', 'addVersion', 'restoreVersion', 'updateFile', 'deleteFile', 'restoreFile', 'purgeFile',
   'listInvoices', 'getInvoice', 'invoiceTotals', 'createInvoice', 'updateInvoice', 'deleteInvoice', 'storeImage', 'getBusinessProfile', 'setBusinessProfile',
+  'listPdfComments', 'pdfCommentCounts', 'addPdfComment', 'updatePdfComment', 'deletePdfComment',
   'listTasks', 'createTask', 'updateTask', 'deleteTask',
   'listNotes', 'getNote', 'createNote', 'updateNote', 'deleteNote',
   'listActivity', 'countActivity', 'activityPage', 'report',
@@ -109,6 +113,12 @@ function registerIpc() {
     return result;
   });
 
+  // The PDF viewer's "Full screen": reports whether the window already was, so the viewer can put it back.
+  ipcMain.handle('sys:setFullScreen', (_e, on) => {
+    const was = win.isFullScreen();
+    if (was !== !!on) win.setFullScreen(!!on);
+    return { was };
+  });
   ipcMain.handle('sys:openDataDir', () => shell.openPath(dataDir));
 
   // About / updates
@@ -253,13 +263,24 @@ app.whenReady().then(() => {
         headers: { 'content-type': MIME[m[2]] || 'application/octet-stream', 'cache-control': 'max-age=31536000, immutable' },
       });
     }
+    // Support files for the PDF viewer (fonts, character maps, decoders): projecto://pdfjs/<folder>/<file>
+    if (url.hostname === 'pdfjs') {
+      const m = url.pathname.match(/^\/(cmaps|standard_fonts|wasm|iccs)\/([A-Za-z0-9._-]+)$/);
+      if (!m) return new Response('Not found', { status: 404 });
+      for (const root of [path.join(__dirname, '..', 'dist', 'pdfjs'), path.join(__dirname, '..', 'node_modules', 'pdfjs-dist')]) {
+        try {
+          return new Response(await fsp.readFile(path.join(root, m[1], m[2])), { headers: { 'content-type': 'application/octet-stream', ...CORS } });
+        } catch { /* try the next location */ }
+      }
+      return new Response('Not found', { status: 404 });
+    }
     const id = Number(url.pathname.replace(/^\//, ''));
     if (url.hostname !== 'version' || !id) return new Response('Not found', { status: 404 });
     try {
       const v = repo.getVersion(id);
       const ext = path.extname(v.original_name).slice(1).toLowerCase();
       const res = await net.fetch(pathToFileURL(v.blobPath).toString());
-      return new Response(res.body, { headers: { 'content-type': MIME[ext] || 'application/octet-stream' } });
+      return new Response(res.body, { headers: { 'content-type': MIME[ext] || 'application/octet-stream', ...CORS } });
     } catch {
       return new Response('Not found', { status: 404 });
     }

@@ -4,6 +4,7 @@ import {
 } from '../api.js';
 import { Icon, Button, IconButton, Badge, Empty, Drawer, Field, Menu, Loading, ErrorBox, useFeedback } from '../ui.jsx';
 import { Timeline } from './History.jsx';
+import PdfViewer from './PdfViewer.jsx';
 
 const CAT_ICON = { Image: 'grid', Code: 'note', Archive: 'archive', Invoice: 'receipt', Spreadsheet: 'grid', Drawing: 'layers', Electronics: 'layers' };
 
@@ -48,6 +49,7 @@ export default function FilesTab({ project, section, focus }) {
   const [cat, setCat] = useState('');
   const [trash, setTrash] = useState(false);
   const [openId, setOpenId] = useState(focus || null);
+  const [viewer, setViewer] = useState(null); // a PDF open in the viewer: { id, version_no, name }
   const [busy, setBusy] = useState(false);
   const files = useData(() => api('listFiles', project.id, { sectionId: section, includeDeleted: trash }), [project.id, section, trash]);
 
@@ -80,6 +82,9 @@ export default function FilesTab({ project, section, focus }) {
   }, [files.data, cat, q, trash]);
 
   const open = (f) => sys.openVersion(f.current_version_id).catch(error);
+  const view = (f) => setViewer({ id: f.current_version_id, version_no: f.current_version, name: f.name });
+  // a PDF opens in the built-in viewer; everything else opens its details
+  const clickRow = (f) => (isPdf(f.name) && !f.deleted_at ? view(f) : setOpenId(f.id));
   const del = async (f) => {
     api('deleteFile', f.id).then(() => {
       bump();
@@ -149,7 +154,7 @@ export default function FilesTab({ project, section, focus }) {
             </thead>
             <tbody>
               {rows.map((f) => (
-                <tr key={f.id} className={`clickable ${f.deleted_at ? 'is-deleted' : ''}`} onClick={() => setOpenId(f.id)}>
+                <tr key={f.id} className={`clickable ${f.deleted_at ? 'is-deleted' : ''}`} onClick={() => clickRow(f)}>
                   <td>
                     <div className="file-cell">
                       <span className="file-icon"><Icon name={CAT_ICON[f.category] || 'file'} size={15} /><em>{ext(f.name).slice(0, 4)}</em></span>
@@ -174,6 +179,7 @@ export default function FilesTab({ project, section, focus }) {
                       <>
                         <IconButton icon="external" title="Open latest version" onClick={() => open(f)} />
                         <Menu items={[
+                          isPdf(f.name) && { label: 'View PDF and comment', icon: 'comment', onClick: () => view(f) },
                           { label: 'Upload new version…', icon: 'upload', onClick: () => newVersion(f) },
                           { label: 'Save a copy…', icon: 'download', onClick: () => sys.saveVersionAs(f.current_version_id).catch(error) },
                           { label: 'Details & versions', icon: 'history', onClick: () => setOpenId(f.id) },
@@ -194,6 +200,7 @@ export default function FilesTab({ project, section, focus }) {
       {over && <div className="drop-overlay"><Icon name="upload" size={30} /><span>Drop to add to {sectionLabel(project, section)}</span></div>}
 
       {openId && <FileDrawer id={openId} project={project} onClose={() => setOpenId(null)} />}
+      {viewer && <PdfViewer version={viewer} fileName={viewer.name} onClose={() => setViewer(null)} onChanged={bump} />}
     </div>
   );
 }
@@ -206,6 +213,8 @@ function FileDrawer({ id, project, onClose }) {
   const [form, setForm] = useState(null);
   const [note, setNote] = useState('');
   const [previewId, setPreviewId] = useState(null);
+  const [viewing, setViewing] = useState(false);
+  const counts = useData(() => api('pdfCommentCounts', id), [id]);
 
   useEffect(() => {
     if (file.data) {
@@ -233,6 +242,10 @@ function FileDrawer({ id, project, onClose }) {
   const f = file.data;
   const latest = f.versions[0];
   const shown = f.versions.find((v) => v.id === previewId) || latest;
+  const commentsOn = (versionId) => {
+    const c = (counts.data || []).find((x) => x.version_id === versionId);
+    return c ? `${c.comments} comment${c.comments === 1 ? '' : 's'}${c.open && c.open !== c.comments ? ` (${c.open} open)` : ''}` : '';
+  };
   const dirty = form.name !== f.name || form.category !== f.category || form.tags !== (f.tags || '')
     || form.description !== (f.description || '') || String(form.section_id) !== String(f.section_id ?? '');
 
@@ -275,8 +288,17 @@ function FileDrawer({ id, project, onClose }) {
           <div className="preview">
             {isImage(shown.original_name)
               ? <img src={`projecto://version/${shown.id}`} alt={`Preview of v${shown.version_no}`} />
-              : <iframe src={`projecto://version/${shown.id}`} title={`Preview of v${shown.version_no}`} />}
-            <span className="preview-label">Showing v{shown.version_no}</span>
+              : (
+                <div className="pdf-card">
+                  <Icon name="file" size={26} strokeWidth={1.4} />
+                  <div>
+                    <strong>{shown.original_name}</strong>
+                    <span className="muted small">v{shown.version_no} · {fmtBytes(shown.size)}{commentsOn(shown.id) ? ` · ${commentsOn(shown.id)}` : ''}</span>
+                  </div>
+                  <Button variant="primary" icon="comment" onClick={() => setViewing(true)}>View and comment</Button>
+                </div>
+              )}
+            {isImage(shown.original_name) && <span className="preview-label">Showing v{shown.version_no}</span>}
           </div>
         )}
 
@@ -349,6 +371,8 @@ function FileDrawer({ id, project, onClose }) {
         </section>
         {over && <div className="drop-overlay"><Icon name="upload" size={30} /><span>Drop to save as v{latest.version_no + 1}</span></div>}
       </div>
+      {viewing && <PdfViewer version={{ id: shown.id, version_no: shown.version_no }} fileName={f.name}
+        onClose={() => setViewing(false)} onChanged={() => counts.reload()} />}
     </Drawer>
   );
 }

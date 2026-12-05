@@ -254,6 +254,21 @@ const MIGRATIONS = [
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
   ALTER TABLE invoices ADD COLUMN bill_to TEXT;
   `,
+  // 7: comments pinned to a spot on a page of a PDF version (x and y are fractions of the page, 0 to 1)
+  `
+  CREATE TABLE pdf_comments (
+    id INTEGER PRIMARY KEY,
+    version_id INTEGER NOT NULL REFERENCES file_versions(id) ON DELETE CASCADE,
+    page INTEGER NOT NULL,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    body TEXT NOT NULL,
+    resolved INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_pdf_comments_version ON pdf_comments(version_id, page);
+  `,
 ];
 
 const PROFILE_DEFAULTS = {
@@ -855,6 +870,68 @@ class Repo {
       if (!used.has(h)) { await this.blobs.remove(h); removed++; }
     }
     return removed;
+  }
+
+  // ---------- comments on PDFs ----------
+  listPdfComments(versionId) {
+    this.getVersion(versionId);
+    return this.all('SELECT * FROM pdf_comments WHERE version_id = ? ORDER BY page, y, x, id', versionId);
+  }
+
+  /** Counts per version, so the file drawer can show how many comments each version carries. */
+  pdfCommentCounts(fileId) {
+    return this.all(
+      `SELECT v.id AS version_id, COUNT(c.id) AS comments, COALESCE(SUM(c.resolved = 0), 0) AS open
+       FROM file_versions v JOIN pdf_comments c ON c.version_id = v.id WHERE v.file_id = ? GROUP BY v.id`, fileId,
+    );
+  }
+
+  addPdfComment(versionId, data = {}) {
+    const v = this.getVersion(versionId);
+    const page = Math.trunc(Number(data.page));
+    const x = Number(data.x);
+    const y = Number(data.y);
+    const body = String(data.body ?? '').trim();
+    if (!Number.isInteger(page) || page < 1 || page > 100000) throw new Error('Invalid page');
+    if (![x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)) throw new Error('Invalid position');
+    if (!body) throw new Error('Write a comment first');
+    if (body.length > 5000) throw new Error('That comment is too long');
+    const ts = now();
+    return this.tx(() => {
+      const r = this.run('INSERT INTO pdf_comments (version_id, page, x, y, body, created_at, updated_at) VALUES (?,?,?,?,?,?,?)',
+        versionId, page, x, y, body, ts, ts);
+      this.log(v.project_id, 'file', v.file_id, 'comment', `Commented on page ${page} of "${v.file_name}" (v${v.version_no})`, { changes: [body] });
+      return this.get('SELECT * FROM pdf_comments WHERE id = ?', Number(r.lastInsertRowid));
+    });
+  }
+
+  /** Edits the text and/or marks a comment resolved. Only these two can change; the pin stays where it was put. */
+  updatePdfComment(id, patch = {}) {
+    const c = this.get('SELECT * FROM pdf_comments WHERE id = ?', id);
+    if (!c) throw new Error('Comment not found');
+    const sets = [];
+    const params = [];
+    if ('body' in patch) {
+      const body = String(patch.body ?? '').trim();
+      if (!body) throw new Error('Write a comment first');
+      if (body.length > 5000) throw new Error('That comment is too long');
+      sets.push('body = ?'); params.push(body);
+    }
+    if ('resolved' in patch) { sets.push('resolved = ?'); params.push(patch.resolved ? 1 : 0); }
+    if (!sets.length) return c;
+    this.run(`UPDATE pdf_comments SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`, ...params, now(), id);
+    return this.get('SELECT * FROM pdf_comments WHERE id = ?', id);
+  }
+
+  deletePdfComment(id) {
+    const c = this.get('SELECT * FROM pdf_comments WHERE id = ?', id);
+    if (!c) throw new Error('Comment not found');
+    const v = this.getVersion(c.version_id);
+    this.tx(() => {
+      this.run('DELETE FROM pdf_comments WHERE id = ?', id);
+      this.log(v.project_id, 'file', v.file_id, 'comment', `Deleted a comment on page ${c.page} of "${v.file_name}" (v${v.version_no})`, { changes: [c.body] });
+    });
+    return { ok: true };
   }
 
   // ---------- business profile (printed on invoices) ----------

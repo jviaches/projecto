@@ -41,6 +41,10 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream io.gith
 been built**: nothing here has been run on Linux. Expect to adjust the build commands in the `.yml` after the first
 real build.
 
+**`generated-sources.json` is out of date.** The PDF viewer added the `pdfjs-dist` package to `package-lock.json`
+after the file was generated, so the offline build would not find it. Regenerate it with the command above (and fix the
+backslashes if you generate it on Windows) before the first build.
+
 ## Submitting to Flathub
 
 1. Build and run it locally (above) and fix whatever the linter reports.

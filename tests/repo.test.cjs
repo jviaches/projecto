@@ -572,3 +572,49 @@ test('invoice keeps the client address block', () => {
     assert.equal(repo.updateInvoice(inv.id, { bill_to: '' }).bill_to, null);
   } finally { cleanup(); }
 });
+
+test('PDF comments: pinned per version, edited, resolved, deleted, counted, logged, removed with the file', async () => {
+  const { repo, write, cleanup } = setup();
+  try {
+    const p = repo.createProject({ name: 'Roof' });
+    const [r1] = await repo.addFiles(p.id, null, [write('plan.pdf', '%PDF-1.4 one')]);
+    const v1 = repo.getFile(r1.fileId).versions[0];
+
+    const a = repo.addPdfComment(v1.id, { page: 2, x: 0.5, y: 0.25, body: '  Move the vent  ' });
+    const b = repo.addPdfComment(v1.id, { page: 1, x: 0.1, y: 0.9, body: 'Wrong scale' });
+    assert.equal(a.body, 'Move the vent');
+    assert.deepEqual(repo.listPdfComments(v1.id).map((c) => c.body), ['Wrong scale', 'Move the vent']); // page order
+
+    assert.throws(() => repo.addPdfComment(v1.id, { page: 1, x: 0.5, y: 0.5, body: '   ' }), /Write a comment/);
+    assert.throws(() => repo.addPdfComment(v1.id, { page: 0, x: 0.5, y: 0.5, body: 'x' }), /Invalid page/);
+    assert.throws(() => repo.addPdfComment(v1.id, { page: 1, x: 1.5, y: 0.5, body: 'x' }), /Invalid position/);
+    assert.throws(() => repo.addPdfComment(v1.id, { page: 1, x: 0.5, y: NaN, body: 'x' }), /Invalid position/);
+    assert.throws(() => repo.addPdfComment(9999, { page: 1, x: 0.5, y: 0.5, body: 'x' }), /not found/);
+
+    assert.equal(repo.updatePdfComment(a.id, { body: 'Move the vent 30 cm' }).body, 'Move the vent 30 cm');
+    assert.equal(repo.updatePdfComment(a.id, { resolved: true }).resolved, 1);
+    assert.equal(repo.updatePdfComment(a.id, { resolved: false }).resolved, 0);
+    assert.equal(repo.updatePdfComment(a.id, {}).x, 0.5); // the pin never moves
+    assert.throws(() => repo.updatePdfComment(a.id, { body: '' }), /Write a comment/);
+    repo.updatePdfComment(b.id, { resolved: true });
+    assert.deepEqual(repo.pdfCommentCounts(r1.fileId), [{ version_id: v1.id, comments: 2, open: 1 }]);
+
+    // a new version starts with no comments of its own; the old ones stay on the old version
+    const next = await repo.addFiles(p.id, null, [write('plan.pdf', '%PDF-1.4 two')]);
+    const v2 = repo.getFile(next[0].fileId).versions[0];
+    assert.notEqual(v2.id, v1.id);
+    assert.equal(repo.listPdfComments(v2.id).length, 0);
+    assert.equal(repo.listPdfComments(v1.id).length, 2);
+
+    repo.deletePdfComment(b.id);
+    assert.equal(repo.listPdfComments(v1.id).length, 1);
+    assert.throws(() => repo.deletePdfComment(b.id), /not found/);
+
+    const log = repo.listActivity({ projectId: p.id, entityType: 'file' }).filter((h) => h.action === 'comment');
+    assert.equal(log.length, 3); // two added, one deleted (edits and resolving are not logged)
+    assert.match(log[0].summary, /Deleted a comment on page 1 of "plan.pdf"/);
+
+    await repo.purgeFile(r1.fileId);
+    assert.equal(repo.get('SELECT COUNT(*) AS n FROM pdf_comments').n, 0); // gone with the file
+  } finally { cleanup(); }
+});

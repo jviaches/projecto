@@ -14,6 +14,25 @@ const SVG = (label, color) => `<svg xmlns="http://www.w3.org/2000/svg" width="64
   `<rect x="${40 + (i % 8) * 72}" y="${60 + Math.floor(i / 8) * 90}" width="62" height="78" rx="4"/>`).join('')}</g>
 <text x="40" y="38" font-family="Segoe UI" font-size="20" fill="#333">${label}</text></svg>`;
 
+/** A small but real PDF (one line of text per page), so the viewer has something to draw. */
+function makePdf(lines) {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  const kids = [];
+  lines.forEach((text, i) => {
+    const body = `BT /F1 28 Tf 72 700 Td (${text}) Tj ET\nBT /F1 12 Tf 72 660 Td (Page ${i + 1} of ${lines.length}) Tj ET`;
+    objs.push(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objs.length} 0 R >>`);
+    kids.push(`${objs.length} 0 R`);
+  });
+  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${lines.length} >>`;
+  let out = '%PDF-1.4\n';
+  const offsets = objs.map((o, i) => { const at = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+
 async function seed(repo) {
   const src = path.join(out, 'src');
   fs.mkdirSync(src, { recursive: true });
@@ -32,7 +51,7 @@ async function seed(repo) {
   await repo.addFiles(solar.id, equip.id, [layout], { note: 'Moved row 3 away from the skylight' });
   fs.writeFileSync(layout, SVG('Roof layout rev C: final', '#0f766e'));
   await repo.addFiles(solar.id, equip.id, [layout], { note: 'Final layout approved by structural engineer' });
-  await repo.addFiles(solar.id, equip.id, [file('inverter-datasheet.pdf', '%PDF-1.4 demo')]);
+  await repo.addFiles(solar.id, equip.id, [file('inverter-datasheet.pdf', makePdf(['Inverter datasheet', 'Electrical specifications', 'Warranty terms']))]);
   await repo.addFiles(solar.id, equip.id, [file('single-line-diagram.dwg', Buffer.alloc(48000, 7))]);
   await repo.addFiles(solar.id, permits.id, [file('building-permit-application.docx', 'demo')]);
   await repo.addFiles(solar.id, site.id, [file('site-photos.zip', Buffer.alloc(240000, 3))]);
@@ -287,6 +306,87 @@ module.exports = function smoke(win, repo) {
       await wait(800);
       await shot('05-file-drawer');
       await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+
+      // ---- PDF viewer: opens on click, sizes, wheel zoom, comments
+      const view = (code) => js(`(() => { const v = document.querySelector('.pdf-viewer'); const sc = document.querySelector('.pdf-scroll'); ${code} })()`);
+      const zoomPct = async () => Number(await view("return parseInt(document.querySelector('.pdf-zoom').textContent, 10);"));
+      const wheel = (dy, shift = false) => view(`const r = sc.getBoundingClientRect(); return sc.dispatchEvent(new WheelEvent('wheel', { deltaY: ${dy}, shiftKey: ${shift}, clientX: r.left + r.width / 2, clientY: r.top + 200, bubbles: true, cancelable: true }));`); // false = the viewer took the wheel (zoom)
+      const typeInto = (selector, text) => js(`(() => { const t = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(t, ${JSON.stringify(text)}); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      const pdfVersion = repo.all("SELECT v.id FROM file_versions v JOIN files f ON f.id = v.file_id WHERE f.name = 'inverter-datasheet.pdf'")[0];
+
+      await step('click a PDF opens the viewer', () => click('inverter-datasheet.pdf', 'tr'));
+      await wait(1800);
+      await step('viewer open, not the drawer', () => js("!!document.querySelector('.pdf-viewer') && !document.querySelector('.drawer')"));
+      await step('viewer is 70% of the window', () => view("const w = v.getBoundingClientRect().width / innerWidth; return w > 0.66 && w < 0.74;"));
+      await step('three pages, first one drawn', () => view("return document.querySelectorAll('.pdf-page').length === 3 && !!document.querySelector('.pdf-page canvas');"));
+      await step('page counter', () => view("return v.querySelector('.pdf-bar').textContent.includes('/ 3');"));
+      await shot('15-pdf-viewer');
+
+      const z0 = await zoomPct();
+      await wheel(-400);
+      const z1 = await zoomPct();
+      await wheel(500);
+      const z2 = await zoomPct();
+      log(`pdf zoom: ${z0}% -> wheel up ${z1}% -> wheel down ${z2}%`);
+      await step('wheel up zooms in', () => z1 > z0);
+      await step('wheel down zooms out', () => z2 < z1);
+      await step('zoom keeps pages drawn', async () => { await wait(500); return view("return !!document.querySelector('.pdf-page canvas');"); });
+      await step('switch to wheel scrolls', () => click('Wheel: zoom', 'button'));
+      await step('scroll mode leaves the wheel alone', async () => (await wheel(300)) === true && (await zoomPct()) === z2);
+      await step('ctrl + wheel still zooms in scroll mode', async () => {
+        await view("const r = sc.getBoundingClientRect(); sc.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, ctrlKey: true, clientX: r.left + 300, clientY: r.top + 200, bubbles: true, cancelable: true })); return true;");
+        return (await zoomPct()) > z2;
+      });
+      await step('shift + wheel scrolls in zoom mode', async () => {
+        await click('Wheel: scroll', 'button');
+        const before = await zoomPct();
+        return (await wheel(200, true)) === true && (await zoomPct()) === before;
+      });
+      await step('fit width', async () => { await click('Fit width', 'button'); await wait(300); const z = await zoomPct(); return z > 20 && z <= 200; });
+
+      // add a comment on page 1 by clicking a spot
+      await step('comment tool shows click targets', async () => { await click('Comment', 'button'); await wait(200); return view("return document.querySelectorAll('.pdf-hit').length === 3;"); });
+      await step('click a spot on page 1', () => view("const h = document.querySelector('.pdf-hit'); const r = h.getBoundingClientRect(); h.dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width * 0.4, clientY: r.top + r.height * 0.3, bubbles: true })); return true;"));
+      await wait(300);
+      await step('new comment box opens', () => view("return !!document.querySelector('.pdf-comment.draft textarea') && !!document.querySelector('.pdf-pin.draft');"));
+      await typeInto('.pdf-comment.draft textarea', 'Check the efficiency curve against the quote.');
+      await step('add comment', () => click('Add comment', 'button'));
+      await wait(400);
+      const pinned = repo.listPdfComments(pdfVersion.id);
+      log(`comments saved: ${JSON.stringify(pinned.map((c) => [c.page, Math.round(c.x * 100), Math.round(c.y * 100), c.resolved]))}`);
+      await step('comment stored at that spot', () => pinned.length === 1 && pinned[0].page === 1 && Math.abs(pinned[0].x - 0.4) < 0.03 && Math.abs(pinned[0].y - 0.3) < 0.03);
+      await step('pin and card shown', () => view("return document.querySelectorAll('.pdf-pin:not(.static)').length === 1 && document.querySelectorAll('.pdf-comment').length === 1;"));
+      await step('comment is in History', () => repo.listActivity({ projectId: repo.listProjects().find((p) => p.name.startsWith('Warehouse')).id, entityType: 'file' }).some((a) => a.action === 'comment'));
+      await shot('16-pdf-comment');
+      await step('mark resolved', async () => { await view("document.querySelector('.pdf-comment-actions .icon-btn[title=\"Mark as resolved\"]').click(); return true;"); await wait(300); return repo.listPdfComments(pdfVersion.id)[0].resolved === 1; });
+      await step('delete asks first', async () => { await view("document.querySelector('.pdf-comment-actions .icon-btn[title=\"Delete\"]').click(); return true;"); await wait(200); return view("return !!document.querySelector('.pdf-ask') && true;") && repo.listPdfComments(pdfVersion.id).length === 1; });
+      await step('delete comment', async () => { await click('Delete', '.pdf-ask button'); await wait(300); return repo.listPdfComments(pdfVersion.id).length === 0; });
+
+      // sizes
+      await step('full screen', async () => { await click('Full screen', 'button'); await wait(900); return view("return v.classList.contains('full') && Math.abs(v.getBoundingClientRect().width - innerWidth) < 2;"); });
+      log(`window full screen: ${win.isFullScreen()}`);
+      await step('window itself is full screen', () => win.isFullScreen());
+      await shot('17-pdf-fullscreen');
+      await step('Esc leaves full screen first', async () => { await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(900); return view("return !v.classList.contains('full');") && !win.isFullScreen(); });
+      await step('Esc closes the viewer', async () => { await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(300); return js("!document.querySelector('.pdf-viewer')"); });
+
+      // the file drawer offers the viewer too, and Escape closes only the viewer, not the drawer beneath it
+      await step('row menu offers the viewer', () => js(`(() => { const tr = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('inverter-datasheet.pdf')); const b = tr.querySelectorAll('.menu-wrap .icon-btn'); b[b.length - 1].click(); return true; })()`));
+      await wait(200);
+      await step('open details from the menu', () => click('Details & versions', '.menu-item'));
+      await wait(600);
+      await step('drawer shows a viewer card', () => js("!!document.querySelector('.drawer .pdf-card') && !document.querySelector('.drawer iframe')"));
+      await shot('15b-pdf-drawer-card');
+      await step('viewer opens over the drawer', async () => { await click('View and comment', 'button'); await wait(1500); return js("!!document.querySelector('.pdf-viewer canvas') && !!document.querySelector('.drawer')"); });
+      // a real key press starts at the page, not at the window, so the viewer's capture listener sees it first
+      await step('Escape closes only the viewer', async () => { await js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await wait(300); return js("!document.querySelector('.pdf-viewer') && !!document.querySelector('.drawer')"); });
+      await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+      await wait(300);
+
+      // a file that is not a real PDF says so, and still offers the default app
+      await step('broken PDF shows a message', async () => { await click('contract-signed.pdf', 'tr'); await wait(1500); return view("return v.textContent.includes('could not be shown');"); });
+      await step('close with the X', async () => { await view("v.querySelector('.icon-btn[title^=\"Close\"]').click(); return true;"); await wait(300); return js("!document.querySelector('.pdf-viewer')"); });
+
       await step('section filter', () => click('Equipment', '.chip'));
       await shot('06-files-section');
       await step('General chip on files', () => click('General', '.chip'));

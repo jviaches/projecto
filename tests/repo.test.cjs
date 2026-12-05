@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { Repo } = require('../electron/repo.cjs');
+const { Repo, timeRange } = require('../electron/repo.cjs');
 
 function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'projecto-test-'));
@@ -616,5 +616,69 @@ test('PDF comments: pinned per version, edited, resolved, deleted, counted, logg
 
     await repo.purgeFile(r1.fileId);
     assert.equal(repo.get('SELECT COUNT(*) AS n FROM pdf_comments').n, 0); // gone with the file
+  } finally { cleanup(); }
+});
+
+test('time ranges compare a period with the same stretch of the one before', () => {
+  const d = (y, m, day) => new Date(y, m - 1, day, 12);
+  // Wednesday 2026-12-09
+  assert.deepEqual(timeRange('week', d(2026, 12, 9)), { key: 'week', label: 'This week', from: '2026-12-07', to: '2026-12-09', prevFrom: '2026-11-30', prevTo: '2026-12-02' });
+  const m = timeRange('month', d(2026, 3, 31)); // March 31 against February, which ends on the 28th
+  assert.deepEqual([m.from, m.prevFrom, m.prevTo], ['2026-03-01', '2026-02-01', '2026-02-28']);
+  const jan = timeRange('month', d(2026, 1, 15)); // January against December of the year before
+  assert.deepEqual([jan.prevFrom, jan.prevTo], ['2025-12-01', '2025-12-15']);
+  const y = timeRange('year', d(2028, 2, 29)); // leap day against a year without one
+  assert.deepEqual([y.from, y.prevFrom, y.prevTo], ['2028-01-01', '2027-01-01', '2027-02-28']);
+  const r = timeRange('30d', d(2026, 12, 9));
+  assert.deepEqual([r.from, r.prevFrom, r.prevTo], ['2026-11-10', '2026-10-11', '2026-11-09']);
+  assert.deepEqual([timeRange('all').from, timeRange('all').prevFrom], [null, null]);
+  assert.throws(() => timeRange('decade'), /Unknown period/);
+});
+
+test('time statistics: per project and across projects', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const iso = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const a = repo.createProject({ name: 'Solar', color: '#c2410c' });
+    const b = repo.createProject({ name: 'CNC', business: false, color: '#2563c9' });
+    repo.createTimeEntry(a.id, { date: iso(0), minutes: 60 });
+    repo.createTimeEntry(a.id, { date: iso(0), minutes: 30, billable: false });
+    repo.createTimeEntry(a.id, { date: iso(8), minutes: 120 });
+    repo.createTimeEntry(b.id, { date: iso(1), minutes: 45 });
+    repo.createTimeEntry(b.id, { date: iso(400), minutes: 500 }); // long ago: only in "all time"
+
+    const st = repo.timeStats(a.id);
+    assert.equal(st.weeks.length, 12);
+    const thisWeek = st.weeks[11];
+    assert.equal(thisWeek.billable + thisWeek.other, 90); // today (billable 60, not billable 30)
+    assert.equal(thisWeek.other, 30);
+    assert.equal(st.weeks.reduce((n, w) => n + w.billable + w.other, 0), 90 + 120);
+    assert.equal(st.days[iso(0)], 90);
+    assert.equal(st.weekdays.length, 7);
+    assert.ok(Math.abs(st.weekdays.reduce((n, m) => n + m, 0) - 210 / 12) <= 4); // averaged per week, rounded per weekday
+    assert.throws(() => repo.timeStats(9999), /not found/);
+
+    const all = repo.overviewTime('all');
+    assert.equal(all.total, 60 + 30 + 120 + 45 + 500);
+    assert.equal(all.previousTotal, null);
+    assert.deepEqual(all.byProject.map((x) => [x.name, x.minutes]), [['CNC', 545], ['Solar', 210]]);
+    assert.deepEqual(all.use, { business: 210, personal: 545 });
+    assert.equal(all.billable, all.total - 30);
+
+    const m = repo.overviewTime('30d');
+    assert.equal(m.total, 255); // the 400-day-old entry is out
+    assert.equal(m.previousTotal, 0);
+    assert.equal(m.weekly.series.length, 2);
+    assert.equal(m.weekly.other, null);
+    assert.equal(m.weekly.series.find((x) => x.name === 'Solar').minutes.reduce((n, v) => n + v, 0), 210);
+    assert.equal(m.days[iso(1)], 45);
+    assert.throws(() => repo.overviewTime('decade'), /Unknown period/);
+
+    // more than five projects in the weekly chart: the rest are folded into "other"
+    for (let i = 0; i < 5; i++) repo.createTimeEntry(repo.createProject({ name: `P${i}` }).id, { date: iso(0), minutes: 10 + i });
+    const many = repo.overviewTime('week');
+    assert.equal(many.weekly.series.length, 5);
+    assert.equal(many.weekly.otherCount, 2);
+    assert.ok(many.weekly.other.some((v) => v > 0));
   } finally { cleanup(); }
 });

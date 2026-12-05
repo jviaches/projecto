@@ -97,6 +97,8 @@ A board with *To do*, *In progress* and *Done* columns, priorities and due dates
 - The running timer shows in the sidebar on every screen and **keeps running if you close the app**.
 - Entries link to a section and a task and can be marked billable.
 - Totals per week, month, section and task, plus the value of billable hours at the project's hourly rate.
+- **Hours charts in every project:** hours per week for the last 12 weeks (billable or not), time per section, which weekdays you work on it, and an activity calendar. Hide or show them with the *Charts* header.
+- **Time across all projects on the Overview:** the total for a period (this week or month, last 30 or 90 days, this year, all time) against the same stretch of the period before, a ranking of projects, business against personal, hours per week by project, and the activity calendar. Every chart has a hover readout and a *Table* switch for the same numbers.
 
 ### Notes
 

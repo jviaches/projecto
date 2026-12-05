@@ -3,6 +3,7 @@ import {
   api, useData, useRev, fmtDate, fmtMoney, fmtMinutes, fmtHours, fmtClock, parseDuration, todayISO, dayLabel,
 } from '../api.js';
 import { Icon, Button, IconButton, Badge, Empty, Field, Modal, Loading, ErrorBox, useFeedback } from '../ui.jsx';
+import TimeCharts from './TimeCharts.jsx';
 
 /** Running timer (shared by the sidebar, the Time tab and task cards). Ticks every second while running. */
 export function useTimer() {
@@ -173,6 +174,8 @@ export default function TimeTab({ project, section }) {
           </div>
         </div>
       )}
+
+      {s && s.entries > 0 && <TimeCharts project={project} summary={s} />}
 
       {entries.error && <ErrorBox error={entries.error} onRetry={entries.reload} />}
       {entries.data === undefined && <Loading />}

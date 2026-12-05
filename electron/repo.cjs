@@ -16,6 +16,42 @@ function weekStart(d = new Date()) {
 }
 const monthStart = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
 const MAX_ENTRY_MINUTES = 24 * 60;
+
+function addDays(iso, n) {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return localDate(d);
+}
+const weekdayIndex = (iso) => (new Date(`${iso}T12:00:00`).getDay() + 6) % 7; // Monday = 0
+const daysInMonth = (y, m0) => new Date(y, m0 + 1, 0).getDate();
+const CHART_WEEKS = 12; // weeks shown in the hours-per-week charts
+const HEAT_WEEKS = 26; // weeks shown in the activity calendar
+
+/**
+ * The period an Overview time widget covers and the one it is compared with.
+ * Calendar periods (week, month, year) are compared with the same stretch of the previous one,
+ * so "this month so far" is not set against a whole finished month.
+ */
+const TIME_RANGES = ['week', 'month', '30d', '90d', 'year', 'all'];
+function timeRange(key, ref = new Date()) {
+  const t = localDate(ref);
+  const y = ref.getFullYear();
+  const m = ref.getMonth();
+  const d = ref.getDate();
+  switch (key) {
+    case 'week': return { key, label: 'This week', from: weekStart(ref), to: t, prevFrom: addDays(weekStart(ref), -7), prevTo: addDays(t, -7) };
+    case 'month': {
+      const py = m === 0 ? y - 1 : y;
+      const pm = m === 0 ? 11 : m - 1;
+      return { key, label: 'This month', from: monthStart(ref), to: t, prevFrom: `${py}-${pad(pm + 1)}-01`, prevTo: `${py}-${pad(pm + 1)}-${pad(Math.min(d, daysInMonth(py, pm)))}` };
+    }
+    case '30d': return { key, label: 'Last 30 days', from: addDays(t, -29), to: t, prevFrom: addDays(t, -59), prevTo: addDays(t, -30) };
+    case '90d': return { key, label: 'Last 90 days', from: addDays(t, -89), to: t, prevFrom: addDays(t, -179), prevTo: addDays(t, -90) };
+    case 'year': return { key, label: 'This year', from: `${y}-01-01`, to: t, prevFrom: `${y - 1}-01-01`, prevTo: `${y - 1}-${pad(m + 1)}-${pad(Math.min(d, daysInMonth(y - 1, m)))}` };
+    case 'all': return { key, label: 'All time', from: null, to: t, prevFrom: null, prevTo: null };
+    default: throw new Error('Unknown period');
+  }
+}
 const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
@@ -1466,6 +1502,88 @@ class Repo {
     return s;
   }
 
+  /** Hours charts for one project: per week (billable or not), per weekday, and per day for the activity calendar. */
+  timeStats(projectId) {
+    if (!this.get('SELECT id FROM projects WHERE id = ?', projectId)) throw new Error('Project not found');
+    const monday = weekStart();
+    const heatFrom = addDays(monday, -7 * (HEAT_WEEKS - 1));
+    const rows = this.all(
+      'SELECT date, billable, SUM(minutes) AS minutes FROM time_entries WHERE project_id = ? AND date >= ? GROUP BY date, billable',
+      projectId, heatFrom,
+    );
+    const firstWeek = addDays(monday, -7 * (CHART_WEEKS - 1));
+    const weeks = Array.from({ length: CHART_WEEKS }, (_, i) => ({ start: addDays(firstWeek, i * 7), billable: 0, other: 0 }));
+    const weekdays = Array(7).fill(0);
+    const days = {};
+    for (const r of rows) {
+      days[r.date] = (days[r.date] || 0) + r.minutes;
+      if (r.date < firstWeek) continue;
+      const w = weeks[Math.floor((new Date(`${r.date}T12:00:00`) - new Date(`${firstWeek}T12:00:00`)) / (7 * 86400000))];
+      if (w) w[r.billable ? 'billable' : 'other'] += r.minutes;
+      weekdays[weekdayIndex(r.date)] += r.minutes;
+    }
+    return { weeks, weekdays: weekdays.map((m) => Math.round(m / CHART_WEEKS)), days, heatFrom };
+  }
+
+  /**
+   * Time across every project for the Overview: the total for a period against the one before it,
+   * a ranking of projects, business against personal, hours per week by project and the activity calendar.
+   */
+  overviewTime(key = 'month') {
+    const r = timeRange(key);
+    const totals = (from, to) => this.get(
+      `SELECT COALESCE(SUM(minutes), 0) AS minutes, COALESCE(SUM(CASE WHEN billable = 1 THEN minutes END), 0) AS billable,
+         COUNT(DISTINCT date) AS active_days
+       FROM time_entries WHERE (?1 IS NULL OR date >= ?1) AND (?2 IS NULL OR date <= ?2)`, from, to,
+    );
+    const cur = totals(r.from, r.to);
+    const prev = r.prevFrom ? totals(r.prevFrom, r.prevTo) : null;
+
+    const perProject = (from, to) => this.all(
+      `SELECT p.id, p.name, p.color, p.image_hash, p.image_ext, p.business, p.archived, SUM(e.minutes) AS minutes
+       FROM time_entries e JOIN projects p ON p.id = e.project_id
+       WHERE (?1 IS NULL OR e.date >= ?1) AND (?2 IS NULL OR e.date <= ?2) GROUP BY p.id ORDER BY minutes DESC, p.name`, from, to,
+    );
+    const before = new Map((prev ? perProject(r.prevFrom, r.prevTo) : []).map((x) => [x.id, x.minutes]));
+    const byProject = perProject(r.from, r.to).map((x) => ({ ...x, previous: prev ? before.get(x.id) || 0 : null }));
+
+    const use = { business: 0, personal: 0 };
+    for (const x of byProject) use[x.business ? 'business' : 'personal'] += x.minutes;
+
+    // hours per week, the busiest projects each in their own colour and the rest together
+    const monday = weekStart();
+    const firstWeek = addDays(monday, -7 * (CHART_WEEKS - 1));
+    const heatFrom = addDays(monday, -7 * (HEAT_WEEKS - 1));
+    const rows = this.all(
+      `SELECT e.date, e.project_id, SUM(e.minutes) AS minutes FROM time_entries e WHERE e.date >= ? GROUP BY e.date, e.project_id`, heatFrom,
+    );
+    const days = {};
+    const perWeek = new Map(); // project id -> minutes per week
+    const weekOf = (d) => Math.floor((new Date(`${d}T12:00:00`) - new Date(`${firstWeek}T12:00:00`)) / (7 * 86400000));
+    for (const x of rows) {
+      days[x.date] = (days[x.date] || 0) + x.minutes;
+      if (x.date < firstWeek) continue;
+      const i = weekOf(x.date);
+      if (i < 0 || i >= CHART_WEEKS) continue;
+      if (!perWeek.has(x.project_id)) perWeek.set(x.project_id, Array(CHART_WEEKS).fill(0));
+      perWeek.get(x.project_id)[i] += x.minutes;
+    }
+    const ranked = [...perWeek.entries()].map(([id, mins]) => ({ id, mins, total: mins.reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total);
+    const meta = new Map(this.all('SELECT id, name, color FROM projects').map((x) => [x.id, x]));
+    const top = ranked.slice(0, 5).map((x) => ({ id: x.id, name: meta.get(x.id).name, color: meta.get(x.id).color, minutes: x.mins }));
+    const other = Array(CHART_WEEKS).fill(0);
+    for (const x of ranked.slice(5)) x.mins.forEach((m, i) => { other[i] += m; });
+    const weekly = {
+      weeks: Array.from({ length: CHART_WEEKS }, (_, i) => addDays(firstWeek, i * 7)),
+      series: top, other: other.some(Boolean) ? other : null, otherCount: Math.max(0, ranked.length - 5),
+    };
+
+    return {
+      range: r, total: cur.minutes, previousTotal: prev ? prev.minutes : null, billable: cur.billable,
+      activeDays: cur.active_days, byProject, use, weekly, days, heatFrom,
+    };
+  }
+
   // The running timer is stored in the database, so it survives closing the app.
   getTimer() {
     return this.get(
@@ -1733,4 +1851,4 @@ function guessCategory(name) {
   return 'Other';
 }
 
-module.exports = { Repo, MIGRATIONS, IMAGE_EXTS, normalizeUrl, DEFAULT_CURRENCY, fmtMinutes, localDate, guessCategory, PROJECT_STATUSES, TASK_STATUSES, INVOICE_STATUSES };
+module.exports = { Repo, timeRange, TIME_RANGES, MIGRATIONS, IMAGE_EXTS, normalizeUrl, DEFAULT_CURRENCY, fmtMinutes, localDate, guessCategory, PROJECT_STATUSES, TASK_STATUSES, INVOICE_STATUSES };

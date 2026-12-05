@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, useData, fmtBytes, fmtDate, fmtMoney, fmtMinutes, fmtRelative, todayISO, PROJECT_STATUS } from '../api.js';
 import { Icon, Button, Badge, Loading, ErrorBox, ProjectAvatar, Pager, UseBadge } from '../ui.jsx';
 import { Timeline } from './History.jsx';
+import OverviewTime from './OverviewTime.jsx';
 import appIcon from '../assets/app-icon.png';
 
 const ACTIVITY_PAGE_SIZE = 20;
@@ -99,6 +100,8 @@ export default function Home({ openProject, onNew }) {
         <Stat label="Logged this week" value={fmtMinutes(counts.week_minutes)} sub={`across ${weekByProject.length} project${weekByProject.length === 1 ? '' : 's'}`} />
       </div>
 
+      <OverviewTime onOpenProject={openProject} />
+
       <div className="home-grid">
         <section className="card">
           <header className="card-head proj-search-head">
@@ -180,21 +183,6 @@ export default function Home({ openProject, onNew }) {
               </ul>
             )}
           </section>
-          {weekByProject.length > 0 && (
-            <section className="card">
-              <header className="card-head"><h3>Hours this week</h3></header>
-              <ul className="mini-list">
-                {weekByProject.map((x) => (
-                  <li key={x.id}>
-                    <button type="button" onClick={() => openProject(x.id, { tab: 'time' })}>
-                      <span className="mini-title with-avatar"><ProjectAvatar project={x} size={20} />{x.name}</span>
-                      <span className="mini-right num">{fmtMinutes(x.minutes)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           <section className="card">
             <header className="card-head"><h3>Unpaid invoices</h3></header>
             {unpaid.length === 0 ? <p className="card-empty">All invoices are settled.</p> : (

@@ -178,6 +178,31 @@ module.exports = function smoke(win, repo) {
       await wait(1200);
       log(`sidebar items: ${await js("document.querySelectorAll('.side-project').length")}`);
       await shot('02-home');
+
+      // Time across all projects (Overview widget)
+      const homeTotals = repo.overviewTime('month');
+      log(`overview time (month): total=${homeTotals.total} projects=${homeTotals.byProject.length} prev=${homeTotals.previousTotal}`);
+      await step('time widget on the overview', () => js("!!document.querySelector('.overview-time .time-hero .hero-total')"));
+      await step('hero total matches the data', () => js(`document.querySelector('.hero-total strong').textContent.replace(/[^0-9.]/g, '') === ${JSON.stringify(String(Math.round((homeTotals.total / 60) * 10) / 10))}`));
+      await step('a bar per project with time', () => js(`document.querySelectorAll('.hero-projects .hbar-row').length === ${Math.min(8, homeTotals.byProject.length) + (homeTotals.byProject.length > 8 ? 1 : 0)}`));
+      await step('weekly chart drawn', () => js("document.querySelectorAll('.overview-time .chart-grid svg path').length > 0"));
+      await step('calendar drawn', () => js("document.querySelectorAll('.overview-time .chart-grid svg rect[aria-label]').length > 100"));
+      await step('hover shows a readout', async () => {
+        await js(`(() => { const r = document.querySelectorAll('.overview-time .chart-grid svg rect[aria-label]'); const el = [...r].find((x) => !x.getAttribute('aria-label').includes('nothing')) || r[0]; const b = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + 2, clientY: b.top + 2, bubbles: true })); return true; })()`);
+        await wait(150);
+        return js("!!document.querySelector('.chart-tip strong')");
+      });
+      await shot('02h-overview-time');
+      await step('table view of a chart', async () => { await click('Table', '.overview-time .chart-toggle'); await wait(150); return js("!!document.querySelector('.overview-time .chart-table tbody tr')"); });
+      await click('Chart', '.overview-time .chart-toggle');
+      await step('change the period', async () => {
+        await js(`(() => { const s = document.querySelector('.chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'all'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+        await wait(500);
+        return js(`document.querySelector('.time-hero').textContent.includes('All time') && localStorage.getItem('projecto.timerange') === 'all'`);
+      });
+      await js(`(() => { const s = document.querySelector('.chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'month'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      await wait(400);
+
       // Project search on the overview
       const cards = () => js("[...document.querySelectorAll('.proj-card .proj-card-name')].map((e) => e.textContent).join('|')");
       const typeSearch = async (text) => {
@@ -528,6 +553,9 @@ module.exports = function smoke(win, repo) {
       await step('entry listed', () => js("[...document.querySelectorAll('.time-desc')].some((e) => e.textContent === 'Cable tray planning')"));
       await step('stopped entry listed', () => js("[...document.querySelectorAll('.time-desc')].some((e) => e.textContent === 'Rows 3 and 4')"));
       await shot('11b-time');
+      await step('project charts on the time tab', () => js("document.querySelectorAll('.time-charts .chart-card').length >= 3 && !!document.querySelector('.time-charts svg path')"));
+      await step('charts can be hidden', async () => { await click('Charts', '.charts-toggle'); await wait(150); const hidden = await js("!document.querySelector('.time-charts .chart-card')"); await click('Charts', '.charts-toggle'); await wait(300); return hidden && (await js("!!document.querySelector('.time-charts .chart-card')")); });
+      await shot('11c-time-charts');
       log(`db: ${JSON.stringify(repo.timeSummary(repo.listProjects().find((p) => p.name.startsWith('Warehouse')).id), ['total', 'billable', 'week', 'value'])}`);
       await step('history tab', () => click('History', '.tab'));
       await shot('11-history');

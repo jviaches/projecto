@@ -35,7 +35,7 @@ const API_METHODS = new Set([
   'listTasks', 'createTask', 'updateTask', 'deleteTask',
   'listNotes', 'getNote', 'createNote', 'updateNote', 'deleteNote',
   'listActivity', 'countActivity', 'activityPage', 'report',
-  'listTimeEntries', 'createTimeEntry', 'updateTimeEntry', 'deleteTimeEntry', 'timeSummary',
+  'listTimeEntries', 'createTimeEntry', 'updateTimeEntry', 'deleteTimeEntry', 'timeSummary', 'timeStats', 'overviewTime',
   'getTimer', 'startTimer', 'updateTimer', 'stopTimer', 'discardTimer',
 ]);
 

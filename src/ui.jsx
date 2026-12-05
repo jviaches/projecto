@@ -15,6 +15,8 @@ const PATHS = {
   receipt: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   minus: 'M5 12h14',
+  trendUp: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  trendDown: 'M3 7l6 6 4-4 8 8M15 17h6v-6',
   comment: 'M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H5a1 1 0 0 1-1-1z',
   panel: 'M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM15 4v16',
   checkSquare: 'M4 4h16v16H4zM8 12l3 3 5-6',

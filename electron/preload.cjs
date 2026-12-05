@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('projecto', {
     return () => ipcRenderer.removeListener('update-status', handler);
   },
   saveCsv: (payload) => ipcRenderer.invoke('sys:saveCsv', payload),
+  saveInvoicePdf: (invoiceId) => ipcRenderer.invoke('sys:saveInvoicePdf', invoiceId),
   savePdf: (payload) => ipcRenderer.invoke('sys:savePdf', payload),
   // Electron no longer exposes File.path; this resolves the disk path of a dropped file.
   pathForFile: (file) => webUtils.getPathForFile(file),

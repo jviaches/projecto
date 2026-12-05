@@ -6,7 +6,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "start": "vite build && electron .",
-    "test": "node --test tests/repo.test.cjs tests/updates.test.cjs",
+    "test": "node --test tests/repo.test.cjs tests/updates.test.cjs tests/invoicePdf.test.cjs",
     "smoke": "vite build && node scripts/run-smoke.mjs",
     "demo": "vite build && node scripts/run-demo.mjs",
     "dist": "vite build && electron-builder --publish never",

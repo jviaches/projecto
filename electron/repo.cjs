@@ -62,7 +62,7 @@ const FIELD_LABELS = {
   invoice: {
     kind: 'Kind', number: 'Number', party: 'Party', issue_date: 'Issue date', due_date: 'Due date',
     amount: 'Subtotal', tax: 'Tax', currency: 'Currency', status: 'Status', file_id: 'Attachment',
-    notes: 'Notes', section_id: 'Section',
+    notes: 'Notes', section_id: 'Section', bill_to: 'Bill to',
   },
   task: {
     title: 'Title', details: 'Details', status: 'Status', priority: 'Priority', due_date: 'Due date',
@@ -249,7 +249,17 @@ const MIGRATIONS = [
   `
   ALTER TABLE projects ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
   `,
+  // 6: your business details (shown on printed invoices) and the client's address block on an invoice
+  `
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+  ALTER TABLE invoices ADD COLUMN bill_to TEXT;
+  `,
 ];
+
+const PROFILE_DEFAULTS = {
+  name: '', address: '', email: '', phone: '', tax_label: 'GST/HST no.', tax_number: '',
+  payment_terms: '', footer: '', logo_hash: '', logo_ext: '',
+};
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const asList = (v) => (Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v]);
@@ -838,12 +848,38 @@ class Repo {
       ...this.all('SELECT DISTINCT blob_hash AS h FROM file_versions').map((r) => r.h),
       ...this.all('SELECT DISTINCT image_hash AS h FROM invoice_items WHERE image_hash IS NOT NULL').map((r) => r.h),
       ...this.all('SELECT DISTINCT image_hash AS h FROM projects WHERE image_hash IS NOT NULL').map((r) => r.h),
-    ]);
+      this.getBusinessProfile().logo_hash,
+    ].filter(Boolean));
     let removed = 0;
     for (const h of this.blobs.list()) {
       if (!used.has(h)) { await this.blobs.remove(h); removed++; }
     }
     return removed;
+  }
+
+  // ---------- business profile (printed on invoices) ----------
+  getBusinessProfile() {
+    const out = { ...PROFILE_DEFAULTS };
+    for (const r of this.all('SELECT key, value FROM settings WHERE key LIKE ?', 'profile.%')) {
+      const k = r.key.slice('profile.'.length);
+      if (k in out) out[k] = r.value ?? '';
+    }
+    return out;
+  }
+
+  /** Saves any of the profile fields; unknown keys are ignored. `logo_hash` must be a stored blob (see storeImage). */
+  setBusinessProfile(patch = {}) {
+    this.tx(() => {
+      for (const k of Object.keys(PROFILE_DEFAULTS)) {
+        if (!(k in patch)) continue;
+        let v = patch[k] === null || patch[k] === undefined ? '' : String(patch[k]).trim();
+        if (v.length > 2000) throw new Error('That text is too long');
+        if (k === 'logo_hash' && v && !this.blobs.exists(v)) throw new Error('Logo image not found');
+        if (k === 'logo_ext' && v && !IMAGE_EXTS.includes(v)) throw new Error('Invalid logo type');
+        this.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', `profile.${k}`, v);
+      }
+    });
+    return this.getBusinessProfile();
   }
 
   // ---------- invoices ----------
@@ -1002,11 +1038,11 @@ class Repo {
     const ts = now();
     return this.tx(() => {
       const r = this.run(
-        `INSERT INTO invoices (project_id, section_id, kind, number, party, issue_date, due_date, amount, tax, currency, status, file_id, notes, paid_at, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO invoices (project_id, section_id, kind, number, party, issue_date, due_date, amount, tax, currency, status, file_id, notes, paid_at, created_at, updated_at, bill_to)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         projectId, d.section_id ?? null, d.kind, emptyToNull(d.number), emptyToNull(d.party), emptyToNull(d.issue_date),
         emptyToNull(d.due_date), subtotal, d.tax, currency, d.status, emptyToNull(d.file_id),
-        emptyToNull(d.notes), d.status === 'paid' ? ts : null, ts, ts,
+        emptyToNull(d.notes), d.status === 'paid' ? ts : null, ts, ts, emptyToNull(d.bill_to),
       );
       const id = Number(r.lastInsertRowid);
       this.writeItems(id, rows.map((x) => ({ ...x, id: null })), currency);

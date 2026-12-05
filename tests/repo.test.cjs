@@ -543,3 +543,32 @@ test('projects sorted by name; favorites', () => {
     assert.throws(() => repo.setFavorite(9999, true), /not found/);
   } finally { cleanup(); }
 });
+
+test('business profile: defaults, save, logo survives garbage collection', async () => {
+  const { repo, write, cleanup } = setup();
+  try {
+    assert.equal(repo.getBusinessProfile().name, '');
+    assert.equal(repo.getBusinessProfile().tax_label, 'GST/HST no.');
+    const logo = await repo.storeImage(write('logo.png', 'not really a png'));
+    const saved = repo.setBusinessProfile({ name: '  Acme Solar  ', tax_number: '123456789 RT0001', logo_hash: logo.hash, logo_ext: 'png', bogus: 'x' });
+    assert.equal(saved.name, 'Acme Solar');
+    assert.equal(saved.bogus, undefined);
+    assert.equal(repo.setBusinessProfile({ email: 'a@b.co' }).name, 'Acme Solar'); // a partial save keeps the rest
+    assert.equal(await repo.gcBlobs(), 0); // nothing else references the logo, yet it must stay
+    assert.ok(repo.blobs.exists(logo.hash));
+    assert.throws(() => repo.setBusinessProfile({ logo_hash: 'ab'.repeat(32) }), /not found/);
+    assert.throws(() => repo.setBusinessProfile({ logo_ext: 'exe' }), /Invalid logo type/);
+    repo.setBusinessProfile({ logo_hash: '', logo_ext: '' });
+    assert.equal(await repo.gcBlobs(), 1);
+  } finally { cleanup(); }
+});
+
+test('invoice keeps the client address block', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const p = repo.createProject({ name: 'Roof' });
+    const inv = repo.createInvoice(p.id, { kind: 'income', party: 'ACME', bill_to: '1 Main St\nToronto', items: [{ description: 'Panels', quantity: 2, unit_price: 100 }] });
+    assert.equal(inv.bill_to, '1 Main St\nToronto');
+    assert.equal(repo.updateInvoice(inv.id, { bill_to: '' }).bill_to, null);
+  } finally { cleanup(); }
+});

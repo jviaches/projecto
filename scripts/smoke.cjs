@@ -261,6 +261,19 @@ module.exports = function smoke(win, repo) {
       await step('about links to the repository', () => js(`!!document.querySelector('.modal a[href="${repoUrl}"]')`));
       await step('update controls present', () => about.includes('Check for updates') && about.includes('Check for updates when Projecto starts'));
       await step('no update notice in sidebar', () => js("!document.querySelector('.update-notice')"));
+
+      // Business details (printed on invoice PDFs): type a name, save, and read it back from the database
+      await step('business section present', () => about.includes('Your business details') && about.includes('Save business details'));
+      await step('type business name', () => js(`(() => {
+        const input = [...document.querySelectorAll('.profile-form label')].find((l) => l.textContent.startsWith('Business name')).querySelector('input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Acme Solar Inc.');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true; })()`));
+      await step('save business details', () => click('Save business details'));
+      await wait(400);
+      await step('business details stored', () => repo.getBusinessProfile().name === 'Acme Solar Inc.');
+      await js("document.querySelector('.modal .modal-body, .modal')?.scrollTo?.(0, 0)");
+      await shot('02g-settings-business');
       await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
       await wait(200);
 
@@ -314,7 +327,7 @@ module.exports = function smoke(win, repo) {
       await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
       const [w0, h0] = win.getContentSize();
       win.setContentSize(w0, 700);
-      await wait(400);
+      await wait(900);
       const up = await js(menuCheck);
       log(`menu (short window): ${up}`);
       await shot('07c-row-menu-up');
@@ -346,6 +359,20 @@ module.exports = function smoke(win, repo) {
       log(`sort total asc: ${totals.join(', ')}`);
       await step('sort by total ascending', () => totals.every((x, i) => !i || totals[i - 1] <= x));
       await sortBy('Total'); await sortBy('Total'); // back to original
+      // an invoice to a client can be saved as a PDF from its row menu; an expense cannot
+      const menuLabels = (row) => js(`(() => new Promise((res) => {
+        const tr = [...document.querySelectorAll('.table-card tbody tr')].find((r) => r.textContent.includes(${JSON.stringify(row)}));
+        const btns = tr.querySelectorAll('.menu-wrap .icon-btn');
+        btns[btns.length - 1].click();
+        setTimeout(() => { const t = [...document.querySelectorAll('.menu-floating .menu-item')].map((e) => e.textContent.trim()); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); setTimeout(() => res(t.join('|')), 150); }, 200);
+      }))()`);
+      const incomeMenu = await menuLabels('NL-2026-044');
+      const expenseMenu = await menuLabels('SP-88412');
+      log(`menus: income=${incomeMenu} expense=${expenseMenu}`);
+      await step('income row offers Save as PDF', () => incomeMenu.includes('Save as PDF'));
+      await step('expense row does not', () => !expenseMenu.includes('Save as PDF'));
+      await js(`document.body.click()`);
+      await wait(200);
       await step('open itemized invoice',() => click('SP-88412', 'tr'));
       await wait(500);
       await step('items shown', () => js("document.querySelectorAll('.item-row').length === 4"));

@@ -592,6 +592,8 @@ input.invalid { border-color: var(--red); }
 
 /* ---------- itemized invoices ---------- */
 .form-grid.four { grid-template-columns: repeat(4, 1fr); }
+.form-grid .span-2 { grid-column: span 2; }
+.profile-form { margin-top: 12px; }
 .form-grid.four .span-2 { grid-column: span 2; }
 .field.span-4 { grid-column: span 4; }
 .invoice-form { display: flex; flex-direction: column; gap: 18px; }

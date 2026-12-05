@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL } from './api.js';
-import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton } from './ui.jsx';
+import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton, Field, ImagePicker } from './ui.jsx';
 import Home from './views/Home.jsx';
 import Reports from './views/Reports.jsx';
 import ProjectView, { ProjectModal } from './views/Project.jsx';
@@ -266,6 +266,35 @@ function UpdateNotice({ onDetails }) {
   );
 }
 
+function BusinessProfile() {
+  const { toast, error } = useFeedback();
+  const saved = useData(() => api('getBusinessProfile'), []);
+  const [p, setP] = useState(null);
+  useEffect(() => { if (saved.data && !p) setP(saved.data); }, [saved.data, p]);
+  if (!p) return null;
+  const set = (k) => (e) => setP((x) => ({ ...x, [k]: e.target.value }));
+  const logo = p.logo_hash ? { hash: p.logo_hash, ext: p.logo_ext, name: 'Logo' } : null;
+  const save = () => api('setBusinessProfile', p)
+    .then((r) => { setP(r); toast('Business details saved', { tone: 'success' }); })
+    .catch(error);
+  return (
+    <div className="form-grid profile-form">
+      <Field label="Logo (optional)">
+        <ImagePicker value={logo} size={64} title="Logo" onChange={(img) => setP((x) => ({ ...x, logo_hash: img?.hash || '', logo_ext: img?.ext || '' }))} />
+      </Field>
+      <Field label="Business name"><input value={p.name} onChange={set('name')} placeholder="Your name or company" /></Field>
+      <Field label="Address" span={2}><textarea rows={3} value={p.address} onChange={set('address')} /></Field>
+      <Field label="Email"><input value={p.email} onChange={set('email')} /></Field>
+      <Field label="Phone"><input value={p.phone} onChange={set('phone')} /></Field>
+      <Field label="Tax number label"><input value={p.tax_label} onChange={set('tax_label')} placeholder="GST/HST no." /></Field>
+      <Field label="Tax number"><input value={p.tax_number} onChange={set('tax_number')} /></Field>
+      <Field label="Payment instructions" span={2} hint="E.g. e-transfer address, bank details, late fees"><textarea rows={3} value={p.payment_terms} onChange={set('payment_terms')} /></Field>
+      <Field label="Footer line" span={2}><input value={p.footer} onChange={set('footer')} placeholder="Thank you for your business" /></Field>
+      <div className="span-2"><Button variant="primary" onClick={save}>Save business details</Button></div>
+    </div>
+  );
+}
+
 function SettingsModal({ onClose }) {
   const data = useData(() => api('info'), []);
   const info = useUpdateInfo();
@@ -276,6 +305,10 @@ function SettingsModal({ onClose }) {
   const toggleAutoCheck = (on) => { setAuto(on); sys.setAutoCheck(on).catch(error); };
   return (
     <Modal title="Settings" onClose={onClose} width={580} footer={<Button onClick={onClose}>Close</Button>}>
+      <h3 className="settings-head">Your business details</h3>
+      <p className="muted">Printed at the top of invoices you save as PDF. Everything here stays on this computer.</p>
+      <BusinessProfile />
+
       <h3 className="settings-head">Data &amp; backup</h3>
       <p className="muted">
         Everything is stored on this computer: a SQLite database plus a storage folder holding every version of every file.

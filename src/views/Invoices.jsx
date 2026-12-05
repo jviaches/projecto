@@ -159,6 +159,7 @@ export default function InvoicesTab({ project, section, focus }) {
                     {i.status === 'open' && <Button size="sm" icon="check" onClick={() => markPaid(i)}>Paid</Button>}
                     <Menu items={[
                       { label: 'Edit', icon: 'edit', onClick: () => setEditing({ id: i.id }) },
+                      i.kind === 'income' && { label: 'Save as PDF', icon: 'download', onClick: () => savePdf(i.id, error, toast) },
                       i.file_id && { label: 'Open attachment', icon: 'external', onClick: () => api('getFile', i.file_id).then((f) => sys.openVersion(f.versions[0].id)).catch(error) },
                       { label: 'Delete', icon: 'trash', danger: true, onClick: () => remove(i) },
                     ]} />
@@ -184,6 +185,11 @@ function EditInvoice({ id, ...props }) {
   return <InvoiceModal {...props} invoice={inv.data} defaults={{}} />;
 }
 
+/** Lays the saved invoice out as a client-ready PDF and asks where to keep it. */
+const savePdf = (id, error, toast) => sys.saveInvoicePdf(id)
+  .then((file) => file && toast('Invoice saved as PDF', { tone: 'success' }))
+  .catch(error);
+
 let keySeq = 0;
 const newLine = (over = {}) => ({ key: `n${++keySeq}`, id: null, description: '', quantity: '1', unit: '', unit_price: '', url: '', image: null, ...over });
 const fromItem = (it) => ({
@@ -192,12 +198,13 @@ const fromItem = (it) => ({
 });
 
 function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved }) {
-  const { error } = useFeedback();
+  const { error, toast } = useFeedback();
   const files = useData(() => api('listFiles', project.id, {}), [project.id]);
   const [f, setF] = useState(() => ({
     kind: invoice?.kind || defaults.kind || 'expense',
     number: invoice?.number || '',
-    party: invoice?.party || '',
+    party: invoice?.party || (((defaults.kind || 'expense') === 'income') ? (project.client || '') : ''),
+    bill_to: invoice?.bill_to || '',
     issue_date: invoice?.issue_date || todayISO(),
     due_date: invoice?.due_date || '',
     currency: invoice?.currency || project.currency,
@@ -275,6 +282,9 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
     <Modal title={invoice ? `Edit ${income ? 'invoice' : 'expense'}` : income ? 'New invoice to client' : 'New expense'} onClose={onClose} width={940}
       footer={<>
         <span className="mr-auto total-preview">Total <strong>{fmtMoney(total, cur)}</strong></span>
+        {invoice && income && invoice.kind === 'income' && (
+          <Button icon="download" title="Saves the last saved version of this invoice as a PDF" onClick={() => savePdf(invoice.id, error, toast)}>Save as PDF</Button>
+        )}
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="primary" onClick={save} disabled={saving}>{invoice ? 'Save changes' : 'Add'}</Button>
       </>}>
@@ -370,7 +380,8 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
               <IconButton icon="upload" title="Attach a file from disk" onClick={pickAttachment} />
             </div>
           </Field>
-          <Field label="Notes" span={4}><textarea rows={2} value={f.notes} onChange={set('notes')} /></Field>
+          {income && <Field label="Client address / details" span={2} hint="Printed under the client's name on the PDF"><textarea rows={2} value={f.bill_to} onChange={set('bill_to')} /></Field>}
+          <Field label="Notes" span={income ? 2 : 4} hint={income ? 'Printed on the PDF' : undefined}><textarea rows={2} value={f.notes} onChange={set('notes')} /></Field>
         </div>
       </form>
       {invoice && <p className="muted small">Section shown: {sectionLabel(project, invoice.section_id ?? null)} · Created {fmtDate(invoice.created_at)}{invoice.paid_at ? ` · Paid ${fmtDate(invoice.paid_at)}` : ''}</p>}

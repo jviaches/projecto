@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
-const { Repo, IMAGE_EXTS } = require('./repo.cjs');
+const { Repo, IMAGE_EXTS, localDate } = require('./repo.cjs');
+const { renderInvoiceHtml } = require('./invoicePdf.cjs');
 const { createUpdater } = require('./updater.cjs');
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -26,7 +27,7 @@ const API_METHODS = new Set([
   'listProjects', 'setFavorite', 'getProject', 'createProject', 'updateProject', 'deleteProject',
   'listSections', 'createSection', 'updateSection', 'deleteSection', 'sectionUsage', 'reorderSections',
   'listFiles', 'getFile', 'addFiles', 'addVersion', 'restoreVersion', 'updateFile', 'deleteFile', 'restoreFile', 'purgeFile',
-  'listInvoices', 'getInvoice', 'invoiceTotals', 'createInvoice', 'updateInvoice', 'deleteInvoice', 'storeImage',
+  'listInvoices', 'getInvoice', 'invoiceTotals', 'createInvoice', 'updateInvoice', 'deleteInvoice', 'storeImage', 'getBusinessProfile', 'setBusinessProfile',
   'listTasks', 'createTask', 'updateTask', 'deleteTask',
   'listNotes', 'getNote', 'createNote', 'updateNote', 'deleteNote',
   'listActivity', 'countActivity', 'activityPage', 'report',
@@ -147,6 +148,41 @@ function registerIpc() {
       win.setBackgroundColor('#f7f6f3');
     }
     await fsp.writeFile(r.filePath, pdf);
+    shell.showItemInFolder(r.filePath);
+    return r.filePath;
+  });
+
+  // A client-ready invoice as a PDF: the invoice is laid out as its own HTML page and printed in a hidden window.
+  ipcMain.handle('sys:saveInvoicePdf', async (_e, invoiceId) => {
+    const inv = repo.getInvoice(Number(invoiceId));
+    if (inv.kind !== 'income') throw new Error('Only invoices to a client can be printed');
+    const profile = repo.getBusinessProfile();
+    const readB64 = async (hash) => {
+      if (!hash || !repo.blobs.exists(hash)) return null;
+      return (await fsp.readFile(repo.blobs.pathFor(hash))).toString('base64');
+    };
+    const images = {};
+    for (const it of inv.items) if (it.image_hash && !(it.image_hash in images)) images[it.image_hash] = await readB64(it.image_hash);
+    const html = renderInvoiceHtml(inv, profile, { logo: await readB64(profile.logo_hash), images }, { today: localDate() });
+
+    const label = [inv.number ? `Invoice ${inv.number}` : 'Invoice', inv.party].filter(Boolean).join(' - ');
+    const r = await dialog.showSaveDialog(win, {
+      defaultPath: path.join(app.getPath('documents'), safeName(label, 'pdf')),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (r.canceled || !r.filePath) return null;
+
+    const tmp = path.join(app.getPath('temp'), `projecto-invoice-${process.pid}-${Date.now()}.html`);
+    await fsp.writeFile(tmp, html, 'utf8');
+    const printer = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, contextIsolation: true } });
+    try {
+      await printer.loadFile(tmp);
+      const pdf = await printer.webContents.printToPDF({ pageSize: 'Letter', printBackground: true, preferCSSPageSize: true });
+      await fsp.writeFile(r.filePath, pdf);
+    } finally {
+      printer.destroy();
+      fsp.rm(tmp, { force: true }).catch(() => {});
+    }
     shell.showItemInFolder(r.filePath);
     return r.filePath;
   });

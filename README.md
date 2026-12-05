@@ -70,6 +70,7 @@ Split a project into sections (for example *Hardware*, *Software*, *Installation
 - Spending is tracked against the project budget.
 - Click any column header to sort the table.
 - History records every added, removed or changed line.
+- **Printable PDF.** An invoice to a client can be saved as a clean, client-ready PDF (row menu, or *Save as PDF* inside the invoice). It shows your logo and business details, the client's address, every line with its picture, tax, the total, notes, payment instructions and a PAID / OVERDUE / DRAFT stamp. Fill in your details once under the gear icon, *Your business details*. The PDF is made on your computer.
 
 ### Reports
 

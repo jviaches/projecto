@@ -37,6 +37,22 @@ test('project with sections, update history', () => {
   } finally { cleanup(); }
 });
 
+test('project website and folder: normalised, validated, kept in history', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const p = repo.createProject({ name: 'Site', website: ' example.com/app ', folder: ' C:\Work\Site ' });
+    assert.equal(p.website, 'https://example.com/app');
+    assert.equal(p.folder, 'C:\Work\Site');
+    assert.equal(repo.updateProject(p.id, { website: 'http://localhost:3000' }).website, 'http://localhost:3000/');
+    assert.throws(() => repo.updateProject(p.id, { website: 'javascript:alert(1)' }), /Website/);
+    assert.throws(() => repo.updateProject(p.id, { website: 'ftp://x.org' }), /http/);
+    const cleared = repo.updateProject(p.id, { website: '', folder: '' });
+    assert.equal(cleared.website, null);
+    assert.equal(cleared.folder, null);
+    assert.match(repo.listActivity({ projectId: p.id })[0].data.changes.join('|'), /Website/);
+  } finally { cleanup(); }
+});
+
 test('files: versioning by name, dedupe, unchanged detection, restore, trash, purge', async () => {
   const { repo, write, cleanup } = setup();
   try {

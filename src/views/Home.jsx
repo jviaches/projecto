@@ -5,7 +5,7 @@ import { Timeline } from './History.jsx';
 import OverviewTime from './OverviewTime.jsx';
 import appIcon from '../assets/app-icon.png';
 
-const ACTIVITY_PAGE_SIZE = 20;
+const ACTIVITY_PAGE_SIZE = 10;
 
 const SORTS = {
   name: { label: 'Name', fn: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) },

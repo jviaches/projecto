@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  api, useData, useRev, fmtDate, fmtMoney, fmtBytes, fmtMinutes, fmtHours, todayISO,
+  api, sys, useData, useRev, fmtDate, fmtMoney, fmtBytes, fmtMinutes, fmtHours, todayISO,
   PROJECT_STATUS, PROJECT_KINDS, PROJECT_COLORS, DEFAULT_CURRENCY,
 } from '../api.js';
 import { Icon, Button, IconButton, Badge, Field, Modal, Menu, Tabs, Loading, ErrorBox, ProjectAvatar, ImagePicker, UseBadge, FavoriteButton, initial, useFeedback } from '../ui.jsx';
@@ -68,6 +68,16 @@ export default function ProjectView({ route, setRoute, onDeleted }) {
           <div className="proj-meta">
             <span className="meta-item"><Icon name="layers" size={14} />{p.kind}</span>
             {p.client && <span className="meta-item"><Icon name="folder" size={14} />{p.client}</span>}
+            {p.website && (
+              <button type="button" className="meta-item meta-link" title={p.website} onClick={() => sys.openWebsite(p.website).catch(error)}>
+                <Icon name="external" size={14} />{siteLabel(p.website)}
+              </button>
+            )}
+            {p.folder && (
+              <button type="button" className="meta-item meta-link" title={`Open ${p.folder}`} onClick={() => sys.openFolder(p.folder).catch(error)}>
+                <Icon name="folder" size={14} />{folderLabel(p.folder)}
+              </button>
+            )}
             {(p.start_date || p.due_date) && (
               <span className={`meta-item ${overdue ? 'text-red' : ''}`}>
                 <Icon name="clock" size={14} />{fmtDate(p.start_date)} → {fmtDate(p.due_date)}
@@ -148,6 +158,9 @@ export default function ProjectView({ route, setRoute, onDeleted }) {
     </div>
   );
 }
+
+const siteLabel = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const folderLabel = (dir) => dir.split(/[\/]/).filter(Boolean).pop() || dir;
 
 function Chip({ active, onClick, children, color }) {
   return (
@@ -278,6 +291,8 @@ export function ProjectModal({ project, onClose, onSaved }) {
     budget: project?.budget ?? '',
     hourly_rate: project?.hourly_rate ?? '',
     business: project ? !!project.business : true,
+    website: project?.website || '',
+    folder: project?.folder || '',
     currency: project?.currency || DEFAULT_CURRENCY,
     color: project?.color || PROJECT_COLORS[0],
     sections: SUGGESTED_SECTIONS.Software,
@@ -359,6 +374,13 @@ export function ProjectModal({ project, onClose, onSaved }) {
               <button key={c} type="button" className={`swatch ${f.color === c ? 'sel' : ''}`} style={{ background: c }}
                 onClick={() => setF((x) => ({ ...x, color: c }))} aria-label={`Color ${c}`} />
             ))}
+          </div>
+        </Field>
+        <Field label="Website" hint="Opens in your browser"><input value={f.website} onChange={set('website')} placeholder="https://example.com" /></Field>
+        <Field label="Local folder" hint="Where the project's files live on this computer">
+          <div className="folder-pick">
+            <input value={f.folder} onChange={set('folder')} placeholder="Optional" />
+            <Button onClick={async () => { const d = await sys.pickFolder(f.folder).catch(error); if (d) setF((x) => ({ ...x, folder: d })); }}>Browse…</Button>
           </div>
         </Field>
         <Field label="Start date"><input type="date" value={f.start_date} onChange={set('start_date')} /></Field>

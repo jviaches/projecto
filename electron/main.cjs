@@ -121,6 +121,32 @@ function registerIpc() {
   });
   ipcMain.handle('sys:openDataDir', () => shell.openPath(dataDir));
 
+  // A project's folder on disk and its website
+  ipcMain.handle('sys:pickFolder', async (_e, current) => {
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Choose the folder this project lives in',
+      defaultPath: current && fs.existsSync(current) ? current : undefined,
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+  });
+  ipcMain.handle('sys:openFolder', async (_e, dir) => {
+    if (typeof dir !== 'string' || !dir.trim()) throw new Error('No folder is set');
+    let st;
+    try { st = await fsp.stat(dir); } catch { throw new Error(`The folder no longer exists: ${dir}`); }
+    if (!st.isDirectory()) throw new Error(`Not a folder: ${dir}`);
+    const err = await shell.openPath(dir);
+    if (err) throw new Error(err);
+    return true;
+  });
+  ipcMain.handle('sys:openWebsite', async (_e, url) => {
+    let u;
+    try { u = new URL(String(url)); } catch { throw new Error('Not a valid address'); }
+    if (!/^https?:$/.test(u.protocol)) throw new Error('Only http and https addresses can be opened');
+    await shell.openExternal(u.href);
+    return true;
+  });
+
   // About / updates
   ipcMain.handle('sys:appInfo', () => updater.info());
   ipcMain.handle('sys:checkUpdate', () => updater.check(true));

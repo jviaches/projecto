@@ -89,7 +89,7 @@ const FIELD_LABELS = {
   project: {
     name: 'Name', kind: 'Type', status: 'Status', client: 'Client', description: 'Description',
     start_date: 'Start date', due_date: 'Due date', budget: 'Budget', currency: 'Currency',
-    color: 'Color', archived: 'Archived', hourly_rate: 'Hourly rate', image_hash: 'Image', image_ext: 'Image type',
+    color: 'Color', archived: 'Archived', hourly_rate: 'Hourly rate', image_hash: 'Image', image_ext: 'Image type', website: 'Website', folder: 'Folder',
     business: 'Use',
   },
   time: { date: 'Date', minutes: 'Duration', description: 'Description', billable: 'Billable', section_id: 'Section', task_id: 'Task' },
@@ -305,7 +305,22 @@ const MIGRATIONS = [
   );
   CREATE INDEX idx_pdf_comments_version ON pdf_comments(version_id, page);
   `,
+  // 8: where the project lives on the web and on your disk
+  `
+  ALTER TABLE projects ADD COLUMN website TEXT;
+  ALTER TABLE projects ADD COLUMN folder TEXT;
+  `,
 ];
+
+/** A web address typed by the user: adds https:// when missing, accepts only http(s). Empty means none. */
+function normalizeWebsite(v) {
+  const t = String(v ?? '').trim();
+  if (!t) return null;
+  let u;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`); } catch { throw new Error('Website is not a valid address'); }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname) throw new Error('Website must start with http:// or https://');
+  return u.href;
+}
 
 const PROFILE_DEFAULTS = {
   name: '', address: '', email: '', phone: '', tax_label: 'GST/HST no.', tax_number: '',
@@ -535,11 +550,11 @@ class Repo {
     const ts = now();
     return this.tx(() => {
       const r = this.run(
-        `INSERT INTO projects (name, kind, status, client, description, start_date, due_date, budget, currency, color, hourly_rate, image_hash, image_ext, business, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO projects (name, kind, status, client, description, start_date, due_date, budget, currency, color, hourly_rate, image_hash, image_ext, business, website, folder, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         name, emptyToNull(data.kind?.trim()) || 'Other', status, emptyToNull(data.client), emptyToNull(data.description),
         emptyToNull(data.start_date), emptyToNull(data.due_date), parseBudget(data.budget),
-        (data.currency || DEFAULT_CURRENCY).toUpperCase(), emptyToNull(data.color), parseBudget(data.hourly_rate, 'Hourly rate'), img.image_hash, img.image_ext, toFlag(data.business, 1), ts, ts,
+        (data.currency || DEFAULT_CURRENCY).toUpperCase(), emptyToNull(data.color), parseBudget(data.hourly_rate, 'Hourly rate'), img.image_hash, img.image_ext, toFlag(data.business, 1), normalizeWebsite(data.website), emptyToNull(String(data.folder ?? '').trim()), ts, ts,
       );
       const id = Number(r.lastInsertRowid);
       this.log(id, 'project', id, 'created', `Project "${name}" created`);
@@ -558,6 +573,8 @@ class Repo {
     if ('hourly_rate' in patch) patch.hourly_rate = parseBudget(patch.hourly_rate, 'Hourly rate');
     if ('image_hash' in patch) Object.assign(patch, this.checkProjectImage(patch));
     if ('business' in patch) patch.business = toFlag(patch.business, 1);
+    if ('website' in patch) patch.website = normalizeWebsite(patch.website);
+    if ('folder' in patch) patch.folder = emptyToNull(String(patch.folder ?? '').trim());
     return this.tx(() => {
       const { changes } = this.updateRow('projects', 'project', id, patch, Object.keys(FIELD_LABELS.project));
       delete changes.image_ext;

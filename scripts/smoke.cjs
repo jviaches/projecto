@@ -237,16 +237,16 @@ module.exports = function smoke(win, repo) {
       await step('count label', () => js("document.querySelector('.proj-search-head .count').textContent === '1 of 3'"));
       await step('clear filters 2', () => click('Clear filters', '.proj-filters button'));
 
-      // Recent activity: 20 per page with a pager
+      // Recent activity: 10 per page with a pager
       const total = repo.countActivity();
-      const lastPage = Math.ceil(total / 20);
+      const lastPage = Math.ceil(total / 10);
       const actItems = () => js("[...document.querySelectorAll('.activity-card .tl-summary')].map((e) => e.textContent)");
       const pagerInfo = () => js("document.querySelector('.activity-foot .pager-info')?.textContent");
       const first = await actItems();
       log(`activity: total=${total} page1=${first.length} info="${await pagerInfo()}"`);
-      await step('activity has more than one page', () => total > 20);
-      await step('20 entries on page 1', () => first.length === 20);
-      await step('pager info page 1', async () => (await pagerInfo()) === `1–20 of ${total} entries`);
+      await step('activity has more than one page', () => total > 10);
+      await step('10 entries on page 1', () => first.length === 10);
+      await step('pager info page 1', async () => (await pagerInfo()) === `1–10 of ${total} entries`);
       await step('page 1 is newest', () => first[0] === repo.listActivity({ limit: 1 })[0].summary);
       await step('prev disabled on page 1', () => js("document.querySelector('.activity-foot [aria-label=\"Previous page\"]').disabled"));
       await js("document.querySelector('.activity-foot').scrollIntoView({ block: 'end' })");
@@ -256,12 +256,12 @@ module.exports = function smoke(win, repo) {
       const second = await actItems();
       log(`activity page2=${second.length} info="${await pagerInfo()}"`);
       await step('page 2 different', () => second.length > 0 && second[0] !== first[0]);
-      await step('page 2 matches db', () => second[0] === repo.listActivity({ limit: 1, offset: 20 })[0].summary);
-      await step('pager info page 2', async () => (await pagerInfo()) === `21–${Math.min(40, total)} of ${total} entries`);
+      await step('page 2 matches db', () => second[0] === repo.listActivity({ limit: 1, offset: 10 })[0].summary);
+      await step('pager info page 2', async () => (await pagerInfo()) === `11–${Math.min(20, total)} of ${total} entries`);
       await step('jump to last page', () => click(String(lastPage), '.activity-foot .pager-btn'));
       await wait(400);
       const last = await actItems();
-      await step('last page size', () => last.length === total - (lastPage - 1) * 20);
+      await step('last page size', () => last.length === total - (lastPage - 1) * 10);
       await step('next disabled on last', () => js("document.querySelector('.activity-foot [aria-label=\"Next page\"]').disabled"));
       await js("document.querySelector('.activity-foot').scrollIntoView({ block: 'end' })");
       await shot('02d-activity-last');

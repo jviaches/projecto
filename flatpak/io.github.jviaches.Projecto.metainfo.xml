@@ -62,6 +62,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.2" date="2026-12-06">
+      <description>
+        <ul>
+          <li>The Overview shows income, expenses and net across all projects, and how they are spread over the projects.</li>
+          <li>Fixed the tooltip on the time-by-project bars appearing in the page corner.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-06">
       <description>
         <ul>

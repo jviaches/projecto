@@ -185,6 +185,17 @@ module.exports = function smoke(win, repo) {
       await step('time widget on the overview', () => js("!!document.querySelector('.overview-time .time-hero .hero-total')"));
       await step('hero total matches the data', () => js(`document.querySelector('.hero-total strong').textContent.replace(/[^0-9.]/g, '') === ${JSON.stringify(String(Math.round((homeTotals.total / 60) * 10) / 10))}`));
       await step('a bar per project with time', () => js(`document.querySelectorAll('.hero-projects .hbar-row').length === ${Math.min(8, homeTotals.byProject.length) + (homeTotals.byProject.length > 8 ? 1 : 0)}`));
+      // The tooltip must appear at the bar that is hovered, not at the page corner
+      await step('tooltip on a project bar sits by the bar', () => js(`(() => {
+        const row = document.querySelector('.hero-projects .hbar-row');
+        row.scrollIntoView({ block: 'center' });
+        const r = row.getBoundingClientRect();
+        row.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+        return new Promise((ok) => setTimeout(() => {
+          const t = document.querySelector('.hero-projects .chart-tip')?.getBoundingClientRect();
+          ok(!!t && Math.abs(t.bottom - r.top) < 40 && t.left > r.left - 200 && t.right < r.right + 200);
+        }, 100));
+      })()`));
       await step('weekly chart drawn', () => js("document.querySelectorAll('.overview-time .chart-grid svg path').length > 0"));
       await step('calendar drawn', () => js("document.querySelectorAll('.overview-time .chart-grid svg rect[aria-label]').length > 100"));
       await step('hover shows a readout', async () => {

@@ -179,6 +179,20 @@ module.exports = function smoke(win, repo) {
       log(`sidebar items: ${await js("document.querySelectorAll('.side-project').length")}`);
       await shot('02-home');
 
+      // Income and expenses across all projects (Overview widget, default period: this year)
+      const homeMoney = repo.overviewMoney('year');
+      const cadMoney = homeMoney.currencies[0];
+      log(`overview money (year): ${homeMoney.currencies.map((c) => `${c.currency} in=${c.income} out=${c.expense}`).join(', ')}`);
+      await step('money widget on the overview', () => js("!!document.querySelector('.money-card .money-fig')"));
+      await step('income, expenses and net match the data', () => js(`(() => {
+        const n = (el) => Number(el.textContent.replace(/[^0-9.\-−]/g, '').replace('−', '-'));
+        const f = [...document.querySelectorAll('.money-card .money-fig > strong')].map(n);
+        return Math.abs(f[0] - ${cadMoney.income}) < 0.01 && Math.abs(f[1] - ${cadMoney.expense}) < 0.01 && Math.abs(f[2] - ${cadMoney.net}) < 0.01;
+      })()`));
+      await step('income and expenses are spread by project', () => js(`document.querySelectorAll('.money-spread > div')[0].querySelectorAll('.hbar-row').length === ${Math.min(6, cadMoney.projects.filter((x) => x.income > 0).length) + (cadMoney.projects.filter((x) => x.income > 0).length > 6 ? 1 : 0)}
+        && document.querySelectorAll('.money-spread > div')[1].querySelectorAll('.hbar-row').length === ${Math.min(6, cadMoney.projects.filter((x) => x.expense > 0).length) + (cadMoney.projects.filter((x) => x.expense > 0).length > 6 ? 1 : 0)}`));
+      await shot('02e-overview-money');
+
       // Time across all projects (Overview widget)
       const homeTotals = repo.overviewTime('month');
       log(`overview time (month): total=${homeTotals.total} projects=${homeTotals.byProject.length} prev=${homeTotals.previousTotal}`);
@@ -207,11 +221,11 @@ module.exports = function smoke(win, repo) {
       await step('table view of a chart', async () => { await click('Table', '.overview-time .chart-toggle'); await wait(150); return js("!!document.querySelector('.overview-time .chart-table tbody tr')"); });
       await click('Chart', '.overview-time .chart-toggle');
       await step('change the period', async () => {
-        await js(`(() => { const s = document.querySelector('.chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'all'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+        await js(`(() => { const s = document.querySelector('.overview-time .chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'all'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
         await wait(500);
         return js(`document.querySelector('.time-hero').textContent.includes('All time') && localStorage.getItem('projecto.timerange') === 'all'`);
       });
-      await js(`(() => { const s = document.querySelector('.chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'month'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      await js(`(() => { const s = document.querySelector('.overview-time .chart-range'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'month'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
       await wait(400);
 
       // Project search on the overview

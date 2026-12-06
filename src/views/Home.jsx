@@ -3,6 +3,7 @@ import { api, useData, fmtBytes, fmtDate, fmtMoney, fmtMinutes, fmtRelative, tod
 import { Icon, Button, Badge, Loading, ErrorBox, ProjectAvatar, Pager, UseBadge } from '../ui.jsx';
 import { Timeline } from './History.jsx';
 import OverviewTime from './OverviewTime.jsx';
+import OverviewMoney from './OverviewMoney.jsx';
 import appIcon from '../assets/app-icon.png';
 
 const ACTIVITY_PAGE_SIZE = 10;
@@ -99,6 +100,8 @@ export default function Home({ openProject, onNew }) {
         <Stat label="Open tasks" value={counts.open_tasks} sub={`${overdueTasks.filter((x) => x.due_date < t).length} overdue`} />
         <Stat label="Logged this week" value={fmtMinutes(counts.week_minutes)} sub={`across ${weekByProject.length} project${weekByProject.length === 1 ? '' : 's'}`} />
       </div>
+
+      <OverviewMoney onOpenProject={openProject} />
 
       <OverviewTime onOpenProject={openProject} />
 

@@ -944,7 +944,7 @@ button.hbar-row { cursor: pointer; }
 .chart-table th, .chart-table td { padding: 6px 8px; }
 
 .overview-time { margin-bottom: 18px; transition: opacity 0.15s; }
-.overview-time.is-loading { opacity: 0.6; }
+.overview-time.is-loading, .money-card.is-loading { opacity: 0.6; }
 .hero-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 4px 18px 18px; }
 @media (max-width: 1000px) { .hero-body { grid-template-columns: minmax(0, 1fr); } }
 .hero-figures { display: flex; flex-direction: column; gap: 10px; }
@@ -967,3 +967,15 @@ button.hbar-row { cursor: pointer; }
 .meta-link { overflow: hidden; white-space: nowrap; }
 .folder-pick { display: flex; gap: 8px; }
 .folder-pick input { flex: 1; min-width: 0; }
+
+/* income and expenses on the overview */
+.money-card { margin-bottom: 14px; }
+.money-body { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 20px; }
+.money-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.money-fig { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+.money-fig > span:first-child { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.money-fig > strong { font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.money-spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.money-spread h4 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.delta-bad { color: #b91c1c; }
+@media (max-width: 1000px) { .money-figures, .money-spread { grid-template-columns: minmax(0, 1fr); } }

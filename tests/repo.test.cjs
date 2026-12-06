@@ -135,6 +135,36 @@ test('invoices: totals per currency, overdue, status history', () => {
   } finally { cleanup(); }
 });
 
+test('overview money: per currency, drafts and cancelled left out, share per project', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const { localDate } = require('../electron/repo.cjs');
+    const day = localDate();
+    const a = repo.createProject({ name: 'A' });
+    const b = repo.createProject({ name: 'B' });
+    const mk = (p, o) => repo.createInvoice(p.id, { issue_date: day, status: 'paid', ...o });
+    mk(a, { kind: 'income', party: 'X', amount: 1000, tax: 50 });
+    mk(b, { kind: 'income', party: 'Y', amount: 300 });
+    mk(a, { kind: 'expense', party: 'Z', amount: 200 });
+    mk(a, { kind: 'expense', party: 'Draft', amount: 999, status: 'draft' });
+    mk(b, { kind: 'expense', party: 'Gone', amount: 888, status: 'cancelled' });
+    mk(b, { kind: 'income', party: 'Abroad', amount: 70, currency: 'EUR' });
+    const m = repo.overviewMoney('all');
+    assert.deepEqual(m.currencies.map((c) => c.currency), ['CAD', 'EUR']);
+    const cad = m.currencies[0];
+    assert.equal(cad.income, 1350);
+    assert.equal(cad.expense, 200);
+    assert.equal(cad.net, 1150);
+    assert.equal(cad.previous, null);
+    assert.deepEqual(cad.projects.map((x) => [x.name, x.income, x.expense]), [['A', 1050, 200], ['B', 300, 0]]);
+    assert.equal(m.currencies[1].income, 70);
+    const year = repo.overviewMoney('year');
+    assert.equal(year.currencies[0].income, 1350);
+    assert.deepEqual(year.currencies[0].previous, { income: 0, expense: 0, net: 0 });
+    assert.deepEqual(repo.overviewMoney('month').range.key, 'month');
+  } finally { cleanup(); }
+});
+
 test('tasks and notes with revisions; section delete moves items to General', () => {
   const { repo, cleanup } = setup();
   try {

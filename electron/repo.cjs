@@ -1765,6 +1765,31 @@ class Repo {
     };
   }
 
+  /**
+   * Income and expenses across every project for a period, per currency (currencies are never added together),
+   * with the same stretch of the period before and each project's share. Drafts and cancelled invoices are left out.
+   */
+  overviewMoney(key = 'year') {
+    const r = timeRange(key);
+    const statuses = ['open', 'paid'];
+    const now = this.report({ from: r.from, to: r.to, statuses });
+    const before = r.prevFrom ? this.report({ from: r.prevFrom, to: r.prevTo, statuses }) : null;
+    const prevOf = (cur) => before?.totals.find((t) => t.currency === cur);
+    const currencies = now.totals.map((t) => {
+      const p = prevOf(t.currency);
+      const projects = now.byProject.filter((x) => x.currency === t.currency).map((x) => ({
+        id: x.project_id, name: x.name, color: x.color, image_hash: x.image_hash, image_ext: x.image_ext,
+        business: x.business, archived: x.archived, income: x.income.total, expense: x.expense.total,
+      }));
+      return {
+        currency: t.currency, income: t.income.total, expense: t.expense.total, net: t.net,
+        previous: before ? { income: p?.income.total ?? 0, expense: p?.expense.total ?? 0, net: p?.net ?? 0 } : null,
+        count: t.income.count + t.expense.count, projects,
+      };
+    });
+    return { range: { key: r.key, label: r.label }, currencies };
+  }
+
   // ---------- dashboard & search ----------
   dashboard() {
     const t = today();

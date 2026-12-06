@@ -62,6 +62,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.1" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Time charts: hours per week, by section, by weekday and an activity calendar in each project, and a time summary across all projects on the Overview.</li>
+          <li>Add a website and a local folder to a project and open them from its header.</li>
+          <li>Recent activity shows 10 entries per page.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-05">
       <description>
         <ul>

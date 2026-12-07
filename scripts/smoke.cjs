@@ -324,6 +324,7 @@ module.exports = function smoke(win, repo) {
       await step('open settings', () => js("(() => { document.querySelector('.side-foot .icon-btn[title^=\"Settings\"]').click(); return true; })()"));
       await wait(500);
       await shot('02f-settings-about');
+      await step('support links in About', () => js(`(() => { const h = [...document.querySelectorAll('.support-links a')].map((a) => a.href); return h.length === 2 && h[0] === 'https://buymeacoffee.com/jviaches' && h[1] === 'https://github.com/sponsors/jviaches'; })()`));
       const about = await js("document.querySelector('.modal')?.textContent || ''");
       log(`about: version ${pkg.version} shown=${about.includes(pkg.version)}`);
       await step('about shows version', () => about.includes(`Version${pkg.version}`));

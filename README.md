@@ -8,6 +8,8 @@
 [![Release](https://img.shields.io/github/v/release/jviaches/projecto)](https://github.com/jviaches/projecto/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078d4)
 [![Website](https://img.shields.io/badge/website-jviaches.github.io%2Fprojecto-0f766e)](https://jviaches.github.io/projecto/)
+[![Buy me a coffee](https://img.shields.io/badge/support-buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jviaches)
+[![GitHub Sponsors](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/jviaches)
 
 Projecto is built for people who run projects of very different kinds (software, hardware, installations, construction, events, a side business, a hobby) and want one tidy place that remembers everything: every version of every file, every invoice and expense line by line, every hour worked and every change made.
 
@@ -389,3 +391,9 @@ By contributing you agree that your contribution is licensed under the MIT Licen
 Projecto is released under the [MIT License](LICENSE). You are free to use, copy, modify, merge, publish, distribute and sell it, provided the copyright and license notice are kept.
 
 Third-party components keep their own licenses: Electron (MIT), React (MIT), Vite (MIT).
+
+---
+
+## Support the project
+
+Projecto is free, has no ads and collects nothing. If it saves you time, you can support its development with [Buy me a coffee](https://buymeacoffee.com/jviaches) or [GitHub Sponsors](https://github.com/sponsors/jviaches). It is entirely optional; a star, a bug report or telling a friend helps just as much.

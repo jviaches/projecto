@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL } from './api.js';
+import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL, SPONSOR_URL, COFFEE_URL } from './api.js';
 import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton, Field, ImagePicker } from './ui.jsx';
 import Home from './views/Home.jsx';
 import Reports from './views/Reports.jsx';
@@ -332,7 +332,14 @@ function SettingsModal({ onClose }) {
         <span>Source code</span>
         <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">{REPO_URL.replace('https://', '')}</a>
         <span>License</span><span>MIT</span>
+        <span>Support</span>
+        <span className="support-links">
+          <a className="link" href={COFFEE_URL} target="_blank" rel="noreferrer">Buy me a coffee</a>
+          {' · '}
+          <a className="link" href={SPONSOR_URL} target="_blank" rel="noreferrer">GitHub Sponsors</a>
+        </span>
       </div>
+      <p className="muted small">Projecto is free and has no ads or tracking. If it saves you time, a coffee helps keep it going. Entirely optional.</p>
       {info?.updateMode === 'store' && (
         <p className="muted small">Updates for this copy come from Flathub through your software center, so Projecto does not check for them itself and sends nothing over the network.</p>
       )}

@@ -32,7 +32,8 @@ export default function TasksTab({ project, section }) {
     <div className="tab-body">
       <form className="quick-add" onSubmit={add}>
         <Icon name="plus" />
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task and press Enter" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task and press Enter" aria-label="New task" />
+        <Button type="submit" variant="primary" size="sm" icon="plus" disabled={!title.trim()}>Add task</Button>
       </form>
       {tasks.error && <ErrorBox error={tasks.error} onRetry={tasks.reload} />}
       {tasks.data === undefined && <Loading />}

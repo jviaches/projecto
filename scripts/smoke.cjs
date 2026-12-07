@@ -558,6 +558,16 @@ module.exports = function smoke(win, repo) {
       await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
       await step('tasks tab', () => click('Tasks', '.tab'));
       await shot('09-tasks');
+      // Adding a task with the button (Enter also works)
+      const taskCount = () => repo.get('SELECT COUNT(*) AS n FROM tasks').n;
+      const tasksBefore = taskCount();
+      await step('add-task button is off while the box is empty', () => js("document.querySelector('.quick-add button[type=submit]').disabled"));
+      await js(`(() => { const t = document.querySelector('.quick-add input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, 'Task added with the button'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      await wait(100);
+      await step('add-task button turns on when typing', () => js("!document.querySelector('.quick-add button[type=submit]').disabled"));
+      await js("document.querySelector('.quick-add button[type=submit]').click()");
+      await wait(400);
+      await step('button creates the task and clears the box', async () => taskCount() === tasksBefore + 1 && (await js("document.querySelector('.quick-add input').value === ''")));
       await step('notes tab', () => click('Notes', '.tab'));
       await wait(500);
       await step('pick note', () => click('Site visit', '.note-item'));

@@ -456,7 +456,7 @@ a.icon-btn { text-decoration: none; color: inherit; display: inline-flex; align-
 .ms strong { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- tasks ---------- */
-.quick-add { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 14px; margin-bottom: 16px; color: var(--muted); }
+.quick-add { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 8px 0 14px; margin-bottom: 16px; color: var(--muted); }
 .quick-add:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .quick-add input { border: 0; box-shadow: none !important; flex: 1; padding: 11px 0; }
 .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }

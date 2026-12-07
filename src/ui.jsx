@@ -127,14 +127,14 @@ export function Field({ label, hint, children, span }) {
   );
 }
 
-export function Modal({ title, onClose, children, footer, width = 560 }) {
+export function Modal({ title, onClose, children, footer, width = 560, layer = '' }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose?.();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className={`overlay ${layer}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="modal" style={{ width }} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-head">
           <h2>{title}</h2>
@@ -181,6 +181,14 @@ export function FeedbackProvider({ children }) {
   const confirm = useCallback((opts) => new Promise((resolve) => setConfirmState({ ...opts, resolve })), []);
   const closeConfirm = (v) => { confirmState?.resolve(v); setConfirmState(null); };
 
+  // Escape answers "No" and goes no further, so whatever is underneath (a dialog, drawer or viewer) stays open
+  useEffect(() => {
+    if (!confirmState) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); closeConfirm(false); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
   return (
     <FeedbackContext.Provider value={{ toast, error, confirm, dismiss }}>
       {children}
@@ -196,12 +204,14 @@ export function FeedbackProvider({ children }) {
         ))}
       </div>
       {confirmState && (
-        <Modal title={confirmState.title || 'Are you sure?'} onClose={() => closeConfirm(false)} width={440}
-          footer={<>
+        <Modal title={confirmState.title || 'Are you sure?'} onClose={() => closeConfirm(false)} width={440} layer="confirm-layer"
+          footer={confirmState.danger ? <>
+            {/* deleting is a Yes/No question, with "No" focused so a stray Enter deletes nothing */}
+            <Button onClick={() => closeConfirm(false)} autoFocus>No</Button>
+            <Button variant="danger" onClick={() => closeConfirm(true)}>Yes</Button>
+          </> : <>
             <Button onClick={() => closeConfirm(false)}>Cancel</Button>
-            <Button variant={confirmState.danger ? 'danger' : 'primary'} onClick={() => closeConfirm(true)} autoFocus>
-              {confirmState.confirmLabel || 'Confirm'}
-            </Button>
+            <Button variant="primary" onClick={() => closeConfirm(true)} autoFocus>{confirmState.confirmLabel || 'Confirm'}</Button>
           </>}>
           <p className="confirm-text">{confirmState.message}</p>
         </Modal>
@@ -498,7 +508,7 @@ export function Lightbox({ src, title, onClose, actions }) {
  * with Replace / Remove. value: { hash, ext, name } or null. onChange receives the same shape or null.
  */
 export function ImagePicker({ value, onChange, size = 40, placeholder, title = 'Image' }) {
-  const { error } = useFeedback();
+  const { error, confirm } = useFeedback();
   const [over, setOver] = useState(false);
   const [viewing, setViewing] = useState(false);
   const store = (p) => api('storeImage', p).then((img) => onChange({ hash: img.hash, ext: img.ext, name: img.name })).catch(error);
@@ -523,7 +533,10 @@ export function ImagePicker({ value, onChange, size = 40, placeholder, title = '
       </button>
       {viewing && src && (
         <Lightbox src={src} title={value.name || title} onClose={() => setViewing(false)} actions={<>
-          <Button variant="ghost-danger" icon="trash" className="mr-auto" onClick={() => { onChange(null); setViewing(false); }}>Remove</Button>
+          <Button variant="ghost-danger" icon="trash" className="mr-auto" onClick={async () => {
+            if (!(await confirm({ title: 'Remove this image?', message: `${title} will be removed when you save.`, danger: true }))) return;
+            onChange(null); setViewing(false);
+          }}>Remove</Button>
           <Button icon="upload" onClick={() => { setViewing(false); pick(); }}>Replace…</Button>
           <Button variant="primary" onClick={() => setViewing(false)}>Done</Button>
         </>} />

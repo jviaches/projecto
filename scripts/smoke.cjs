@@ -410,8 +410,10 @@ module.exports = function smoke(win, repo) {
       await step('comment is in History', () => repo.listActivity({ projectId: repo.listProjects().find((p) => p.name.startsWith('Warehouse')).id, entityType: 'file' }).some((a) => a.action === 'comment'));
       await shot('16-pdf-comment');
       await step('mark resolved', async () => { await view("document.querySelector('.pdf-comment-actions .icon-btn[title=\"Mark as resolved\"]').click(); return true;"); await wait(300); return repo.listPdfComments(pdfVersion.id)[0].resolved === 1; });
-      await step('delete asks first', async () => { await view("document.querySelector('.pdf-comment-actions .icon-btn[title=\"Delete\"]').click(); return true;"); await wait(200); return view("return !!document.querySelector('.pdf-ask') && true;") && repo.listPdfComments(pdfVersion.id).length === 1; });
-      await step('delete comment', async () => { await click('Delete', '.pdf-ask button'); await wait(300); return repo.listPdfComments(pdfVersion.id).length === 0; });
+      const askDelete = async () => { await view("document.querySelector('.pdf-comment-actions .icon-btn[title=\\\"Delete\\\"]').click(); return true;"); await wait(200); };
+      await step('delete asks Yes/No', async () => { await askDelete(); return (await js("[...document.querySelectorAll('.confirm-layer .modal-foot button')].map((b) => b.textContent).join('|') === 'No|Yes' && document.activeElement.textContent === 'No'")) && repo.listPdfComments(pdfVersion.id).length === 1; });
+      await step('Escape answers No and keeps the viewer open', async () => { await js("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await wait(200); return (await js("!document.querySelector('.confirm-layer') && !!document.querySelector('.pdf-viewer')")) && repo.listPdfComments(pdfVersion.id).length === 1; });
+      await step('delete comment', async () => { await askDelete(); await click('Yes', '.confirm-layer .modal-foot button'); await wait(300); return repo.listPdfComments(pdfVersion.id).length === 0; });
 
       // sizes
       await step('full screen', async () => { await click('Full screen', 'button'); await wait(900); return view("return v.classList.contains('full') && Math.abs(v.getBoundingClientRect().width - innerWidth) < 2;"); });

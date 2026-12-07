@@ -881,8 +881,6 @@ input.invalid { border-color: var(--red); }
 .pdf-comment-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pdf-comment textarea { width: 100%; resize: vertical; margin-top: 6px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 9px; background: var(--surface); }
 .pdf-comment.draft textarea { margin-top: 0; }
-.pdf-ask { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.pdf-ask span { flex: 1; font-weight: 500; }
 .pdf-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface-2); }
 .pdf-card > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pdf-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -979,3 +977,6 @@ button.hbar-row { cursor: pointer; }
 .money-spread h4 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
 .delta-bad { color: #b91c1c; }
 @media (max-width: 1000px) { .money-figures, .money-spread { grid-template-columns: minmax(0, 1fr); } }
+
+/* the Yes/No question sits above any dialog, drawer or the PDF viewer */
+.overlay.confirm-layer { z-index: 95; }

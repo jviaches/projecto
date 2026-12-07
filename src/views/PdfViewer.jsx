@@ -95,7 +95,7 @@ const PageView = memo(function PageView({ doc, n, scale, renderScale, size, root
 });
 
 export default function PdfViewer({ version, fileName, onClose, onChanged }) {
-  const { error } = useFeedback();
+  const { error, confirm } = useFeedback();
   const [mode, setMode] = useState('70'); // '70' = 70% of the window, 'full' = whole screen
   const [doc, setDoc] = useState(null);
   const [failed, setFailed] = useState(null);
@@ -299,6 +299,7 @@ export default function PdfViewer({ version, fileName, onClose, onChanged }) {
     } catch (e) { error(e); }
   };
   const removeComment = async (c) => {
+    if (!(await confirm({ title: 'Delete this comment?', message: c.body.length > 140 ? `${c.body.slice(0, 140)}…` : c.body, danger: true }))) return;
     try {
       await api('deletePdfComment', c.id);
       setComments((list) => list.filter((x) => x.id !== c.id));
@@ -310,6 +311,7 @@ export default function PdfViewer({ version, fileName, onClose, onChanged }) {
   // ---- keyboard (captured, so a drawer or dialog underneath does not also close on Escape)
   useEffect(() => {
     const onKey = (e) => {
+      if (document.querySelector('.confirm-layer')) return; // the Yes/No question has the keyboard
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       if (e.key === 'Escape') {
         e.stopImmediatePropagation();
@@ -453,7 +455,6 @@ function DraftBox({ page, onSave, onCancel }) {
 
 function CommentCard({ c, selected, onSelect, onEdit, onDelete }) {
   const [editing, setEditing] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [text, setText] = useState(c.body);
   return (
     <div data-comment={c.id} className={`pdf-comment ${selected ? 'selected' : ''} ${c.resolved ? 'resolved' : ''}`} onClick={onSelect}>
@@ -464,7 +465,7 @@ function CommentCard({ c, selected, onSelect, onEdit, onDelete }) {
         <span className="pdf-comment-actions" onClick={(e) => e.stopPropagation()}>
           <IconButton icon="check" title={c.resolved ? 'Reopen' : 'Mark as resolved'} onClick={() => onEdit({ resolved: !c.resolved })} />
           <IconButton icon="edit" title="Edit" onClick={() => { setText(c.body); setEditing(true); }} />
-          <IconButton icon="trash" title="Delete" onClick={() => setAsking(true)} />
+          <IconButton icon="trash" title="Delete" onClick={onDelete} />
         </span>
       </div>
       {editing ? (
@@ -476,13 +477,6 @@ function CommentCard({ c, selected, onSelect, onEdit, onDelete }) {
           </div>
         </div>
       ) : <p className="pdf-comment-body">{c.body}</p>}
-      {asking && (
-        <div className="pdf-ask" onClick={(e) => e.stopPropagation()}>
-          <span>Delete this comment?</span>
-          <Button size="sm" onClick={() => setAsking(false)}>Keep</Button>
-          <Button size="sm" variant="danger" onClick={onDelete}>Delete</Button>
-        </div>
-      )}
     </div>
   );
 }

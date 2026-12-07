@@ -198,7 +198,7 @@ const fromItem = (it) => ({
 });
 
 function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved }) {
-  const { error, toast } = useFeedback();
+  const { error, toast, confirm } = useFeedback();
   const files = useData(() => api('listFiles', project.id, {}), [project.id]);
   const [f, setF] = useState(() => ({
     kind: invoice?.kind || defaults.kind || 'expense',
@@ -233,7 +233,13 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
 
   const updateItem = (key, patch) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const addItem = () => { setItems((xs) => [...xs, newLine()]); setTimeout(() => lastDesc.current?.focus(), 0); };
-  const removeItem = (key) => setItems((xs) => (xs.length > 1 ? xs.filter((x) => x.key !== key) : [newLine()]));
+  const removeItem = async (key) => {
+    const line = items.find((x) => x.key === key);
+    // an untouched blank line has nothing to lose, so it goes without a question
+    const filled = line && (line.description?.trim() || num(line.unit_price) || line.url?.trim() || line.image);
+    if (filled && !(await confirm({ title: 'Remove this line?', message: line.description?.trim() || 'This line will be removed from the invoice.', danger: true }))) return;
+    setItems((xs) => (xs.length > 1 ? xs.filter((x) => x.key !== key) : [newLine()]));
+  };
   const moveItem = (key, dir) => setItems((xs) => {
     const i = xs.findIndex((x) => x.key === key);
     const j = i + dir;

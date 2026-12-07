@@ -86,6 +86,8 @@ export default function FilesTab({ project, section, focus }) {
   // a PDF opens in the built-in viewer; everything else opens its details
   const clickRow = (f) => (isPdf(f.name) && !f.deleted_at ? view(f) : setOpenId(f.id));
   const del = async (f) => {
+    const ok = await confirm({ title: `Delete "${f.name}"?`, message: 'The file and its versions move to the Trash, where you can restore them.', danger: true });
+    if (!ok) return;
     api('deleteFile', f.id).then(() => {
       bump();
       toast(`"${f.name}" moved to trash`, { action: { label: 'Undo', onClick: () => api('restoreFile', f.id).then(bump).catch(error) } });

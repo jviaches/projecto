@@ -29,6 +29,9 @@ export const sys = new Proxy({}, {
 export const REPO_URL = 'https://github.com/jviaches/projecto';
 export const SPONSOR_URL = 'https://github.com/sponsors/jviaches';
 export const COFFEE_URL = 'https://buymeacoffee.com/jviaches';
+export const SITE_URL = 'https://jviaches.github.io/projecto/';
+export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
+export const DEVELOPER_URL = 'https://projscope.com';
 export const pathForFile = (file) => bridge.pathForFile(file);
 export const onOpenedFileChanged = (cb) => bridge.onOpenedFileChanged(cb);
 export const onUpdateStatus = (cb) => bridge.onUpdateStatus(cb);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL, SPONSOR_URL, COFFEE_URL } from './api.js';
+import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateStatus, PROJECT_STATUS, REPO_URL, SPONSOR_URL, COFFEE_URL, SITE_URL, LICENSE_URL, DEVELOPER_URL } from './api.js';
 import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton, Field, ImagePicker } from './ui.jsx';
 import Home from './views/Home.jsx';
 import Reports from './views/Reports.jsx';
@@ -70,7 +70,7 @@ function Shell() {
       <aside className="sidebar">
         <div className="brand">
           <img className="brand-mark" src={appIcon} alt="" width={28} height={28} />
-          <span>Projecto</span>
+          <span>Projecto <AppVersion /></span>
         </div>
         <button type="button" className="search-trigger" onClick={() => setSearching(true)}>
           <Icon name="search" size={15} /> <span>Search everything</span> <kbd>Ctrl K</kbd>
@@ -126,13 +126,16 @@ function Shell() {
         </div>
       </aside>
 
-      <main className="main">
-        {route.view === 'home' && <Home openProject={openProject} onNew={() => setCreating(true)} />}
-        {route.view === 'reports' && <Reports openProject={openProject} />}
-        {route.view === 'project' && (
-          <ProjectView key={route.id} route={route} setRoute={setRoute} onDeleted={() => { setRoute({ view: 'home' }); bump(); }} />
-        )}
-      </main>
+      <div className="content">
+        <main className="main">
+          {route.view === 'home' && <Home openProject={openProject} onNew={() => setCreating(true)} />}
+          {route.view === 'reports' && <Reports openProject={openProject} />}
+          {route.view === 'project' && (
+            <ProjectView key={route.id} route={route} setRoute={setRoute} onDeleted={() => { setRoute({ view: 'home' }); bump(); }} />
+          )}
+        </main>
+        <StatusBar />
+      </div>
 
       {creating && (
         <ProjectModal onClose={() => setCreating(false)} onSaved={(p) => { setCreating(false); bump(); openProject(p.id); }} />
@@ -144,6 +147,24 @@ function Shell() {
       }} />}
       {settings && <SettingsModal onClose={() => setSettings(false)} />}
     </div>
+  );
+}
+
+function AppVersion() {
+  const info = useUpdateInfo();
+  return info?.version ? <span className="brand-version">v{info.version}</span> : null;
+}
+
+function StatusBar() {
+  const link = (href, label) => <a href={href} target="_blank" rel="noreferrer" title={href}>{label}</a>;
+  return (
+    <footer className="statusbar">
+      {link(SITE_URL, 'Website')}
+      {link(REPO_URL, 'Source code')}
+      {link(LICENSE_URL, 'MIT License')}
+      <span>Support: {link(COFFEE_URL, 'Buy me a coffee')} · {link(SPONSOR_URL, 'GitHub Sponsors')}</span>
+      <span>Developed by {link(DEVELOPER_URL, 'projscope.com')}</span>
+    </footer>
   );
 }
 

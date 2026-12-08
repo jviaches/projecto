@@ -318,6 +318,18 @@ module.exports = function smoke(win, repo) {
       await wait(300);
       await step('favorites after removal', async () => (await sideNames('.side-favorites')) === 'Warehouse solar installation');
 
+      await step('status bar links', () => js(`(() => { const h = [...document.querySelectorAll('.statusbar a')].map((a) => a.href); return h.join(' ') === 'https://jviaches.github.io/projecto/ https://github.com/jviaches/projecto https://github.com/jviaches/projecto/blob/main/LICENSE https://buymeacoffee.com/jviaches https://github.com/sponsors/jviaches https://projscope.com/'; })()`));
+      await step('status bar lines up with the sidebar footer', () => js("(() => { const bar = document.querySelector('.statusbar').getBoundingClientRect(); const foot = document.querySelector('.side-foot').getBoundingClientRect(); return Math.abs(bar.top - foot.top) <= 1 && Math.abs(bar.bottom - window.innerHeight) <= 1; })()"));
+      const fullSize = win.getSize();
+      win.setSize(1024, 640);
+      await wait(400);
+      await step('status bar fits the smallest window', () => js("(() => { const b = document.querySelector('.statusbar'); return b.scrollWidth <= b.clientWidth; })()"));
+      await shot('02e2-status-bar-small');
+      win.setSize(...fullSize);
+      await wait(400);
+
+      await step('version next to the app name', () => js(`document.querySelector('.brand-version')?.textContent === 'v${pkg.version}'`));
+
       // GitHub link and the About / updates section of Settings
       const repoUrl = 'https://github.com/jviaches/projecto';
       await step('github link in sidebar', () => js(`document.querySelector('.side-foot a[href="${repoUrl}"]')?.target === '_blank'`));

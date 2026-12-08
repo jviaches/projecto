@@ -63,6 +63,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.4" date="2026-12-08">
+      <description>
+        <ul>
+          <li>A status bar with links to the website, source code, license and support.</li>
+          <li>The version number is shown next to the app name.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.3" date="2026-12-08">
       <description>
         <ul>

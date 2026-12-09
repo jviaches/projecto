@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, sys, useData, useRev, fmtDate, fmtMoney, todayISO } from '../api.js';
+import { api, sys, pathForFile, useData, useRev, fmtDate, fmtMoney, todayISO } from '../api.js';
 import {
   Icon, Button, IconButton, Badge, Empty, Field, Modal, Menu, Loading, ErrorBox, ImagePicker, useFeedback, useSort, SortTh,
 } from '../ui.jsx';
@@ -278,9 +278,15 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
       setSaving(false);
     }
   };
-  const pickAttachment = async () => {
-    const [p] = await sys.pickFiles({ multiple: false, title: 'Attach invoice document' });
-    if (p) { setAttachPath(p); setF((x) => ({ ...x, file_id: '' })); }
+  const chooseAttachment = (p) => { if (p) { setAttachPath(p); setF((x) => ({ ...x, file_id: '' })); } };
+  const pickAttachment = () => sys.pickFiles({ multiple: false, title: income ? 'Attach invoice document' : 'Attach receipt or bill' })
+    .then(([p]) => chooseAttachment(p)).catch(error);
+  const [dropping, setDropping] = useState(false);
+  const dropAttachment = (e) => {
+    e.preventDefault();
+    setDropping(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) chooseAttachment(pathForFile(file));
   };
 
   const income = f.kind === 'income';
@@ -377,13 +383,24 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
             </select>
           </Field>
           <Field label="Currency"><input value={f.currency} onChange={set('currency')} maxLength={3} /></Field>
-          <Field label="Document" span={2} hint={attachPath ? `Will be added to Files: ${attachPath.split(/[\\/]/).pop()}` : 'Pick an existing project file or attach a new one'}>
-            <div className="row gap-sm">
-              <select value={f.file_id} onChange={(e) => { setAttachPath(null); set('file_id')(e); }} className="grow">
-                <option value="">{attachPath ? 'New attachment' : 'None'}</option>
-                {(files.data || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-              <IconButton icon="upload" title="Attach a file from disk" onClick={pickAttachment} />
+          <Field label={income ? 'Document' : 'Receipt or bill'} span={2}
+            hint={attachPath ? "It is added to this project's Files when you save." : 'Upload a file, or pick one that is already in this project. You can also drop a file here.'}>
+            <div className={`attach-drop ${dropping ? 'is-over' : ''}`}
+              onDragOver={(e) => { e.preventDefault(); setDropping(true); }} onDragLeave={() => setDropping(false)} onDrop={dropAttachment}>
+              <div className="row gap-sm">
+                {attachPath ? (
+                  <span className="attach-chosen grow" title={attachPath}>
+                    <Icon name="file" size={15} /><span className="attach-name">{attachPath.split(/[\\/]/).pop()}</span>
+                    <IconButton icon="x" title="Do not attach this file" onClick={() => setAttachPath(null)} />
+                  </span>
+                ) : (
+                  <select value={f.file_id} onChange={set('file_id')} className="grow" aria-label="Existing project file">
+                    <option value="">No file attached</option>
+                    {(files.data || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                )}
+                <Button icon="upload" onClick={pickAttachment}>{attachPath ? 'Choose another…' : 'Upload file…'}</Button>
+              </div>
             </div>
           </Field>
           {income && <Field label="Client address / details" span={2} hint="Printed under the client's name on the PDF"><textarea rows={2} value={f.bill_to} onChange={set('bill_to')} /></Field>}

@@ -571,6 +571,14 @@ module.exports = function smoke(win, repo) {
       log(`new invoice: amount=${created?.amount} tax=${created?.tax} items=${created && repo.listItems(created.id).map((x) => `${x.description}|${x.quantity}|${x.unit_price}`).join(';')}`);
       await step('new invoice saved', () => created && created.amount === 5500 && created.tax === 715);
       await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+      // An expense offers an obvious way to upload the receipt
+      await step('open new expense', () => js("(() => { const b = [...document.querySelectorAll('.toolbar button')].find((x) => x.textContent.trim() === 'Expense'); b.click(); return !!b; })()"));
+      await wait(300);
+      await step('expense has an upload button', () => js("(() => { const m = document.querySelector('.modal'); return m.textContent.includes('Receipt or bill') && [...m.querySelectorAll('.attach-drop button')].some((b) => b.textContent.trim() === 'Upload file…'); })()"));
+      await wait(600);
+      await shot('08d-expense-upload');
+      await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+      await wait(200);
       await step('tasks tab', () => click('Tasks', '.tab'));
       await shot('09-tasks');
       // Adding a task with the button (Enter also works)

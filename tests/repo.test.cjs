@@ -728,3 +728,52 @@ test('time statistics: per project and across projects', () => {
     assert.ok(many.weekly.other.some((v) => v > 0));
   } finally { cleanup(); }
 });
+
+test('an invoice can be spread over sections: filters, shares of the tax, section delete', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const p = repo.createProject({ name: 'House', sections: ['Kitchen', 'Bathroom'] });
+    const [kitchen, bath] = p.sections.map((x) => x.id);
+    // a line without a section follows the invoice; lines can also be given their own
+    const whole = repo.createInvoice(p.id, { party: 'Depot', section_id: kitchen, items: [{ description: 'Tap', unit_price: 10 }] });
+    assert.equal(whole.items[0].section_id, kitchen);
+    const split = repo.createInvoice(p.id, {
+      party: 'Lumber', section_id: kitchen, tax: 13,
+      items: [
+        { description: 'Cabinet wood', unit_price: 60, section_id: kitchen },
+        { description: 'Tiles', unit_price: 40, section_id: bath },
+        { description: 'Delivery', unit_price: 100, section_id: null },
+      ],
+    });
+    assert.equal(split.amount, 200);
+    assert.deepEqual(repo.getInvoice(split.id).items.map((x) => x.section_id), [kitchen, bath, null]);
+    assert.equal(repo.listInvoices(p.id).find((i) => i.id === split.id).section_name, 'Kitchen, Bathroom, General');
+
+    // a section lists the invoices that have a line in it, with only its own part (and share of the tax)
+    const inKitchen = repo.listInvoices(p.id, { sectionId: kitchen });
+    assert.deepEqual(inKitchen.map((i) => i.party).sort(), ['Depot', 'Lumber']);
+    const part = inKitchen.find((i) => i.party === 'Lumber');
+    assert.deepEqual([part.amount, part.tax, part.partial, part.full_amount, part.item_count, part.first_item], [60, 3.9, true, 200, 1, 'Cabinet wood']);
+    assert.equal(inKitchen.find((i) => i.party === 'Depot').partial, false);
+    assert.deepEqual(repo.listInvoices(p.id, { sectionId: bath }).map((i) => [i.amount, i.tax]), [[40, 2.6]]);
+    assert.deepEqual(repo.listInvoices(p.id, { sectionId: null }).map((i) => [i.amount, i.tax]), [[100, 6.5]]);
+    // the sections add up to the whole
+    const sum = (sec) => repo.invoiceTotals(p.id, sec)[0].expense;
+    assert.equal(Math.round((sum(kitchen) + sum(bath) + sum(null)) * 100) / 100, Math.round(repo.invoiceTotals(p.id)[0].expense * 100) / 100);
+    assert.equal(repo.sectionUsage(bath).invoices, 1);
+
+    // moving one line to another section is recorded
+    const lines = repo.getInvoice(split.id).items.map((x) => ({ ...x, section_id: x.description === 'Tiles' ? kitchen : x.section_id }));
+    repo.updateInvoice(split.id, { items: lines });
+    assert.match(repo.listActivity({ projectId: p.id, entityType: 'invoice' })[0].data.changes.join('|'), /Changed item "Tiles": section Bathroom → Kitchen/);
+    // when every line ends up in one section, that is the invoice's section
+    repo.updateInvoice(split.id, { items: lines.map((x) => ({ ...x, section_id: bath })) });
+    assert.equal(repo.getInvoice(split.id).section_id, bath);
+    // an unknown section is refused
+    assert.throws(() => repo.createInvoice(p.id, { items: [{ description: 'x', section_id: 9999 }] }), /Section/i);
+
+    // deleting a section moves its lines to General
+    repo.deleteSection(bath);
+    assert.deepEqual(repo.getInvoice(split.id).items.map((x) => x.section_id), [null, null, null]);
+  } finally { cleanup(); }
+});

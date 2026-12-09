@@ -575,6 +575,7 @@ module.exports = function smoke(win, repo) {
       await step('open new expense', () => js("(() => { const b = [...document.querySelectorAll('.toolbar button')].find((x) => x.textContent.trim() === 'Expense'); b.click(); return !!b; })()"));
       await wait(300);
       await step('expense has an upload button', () => js("(() => { const m = document.querySelector('.modal'); return m.textContent.includes('Receipt or bill') && [...m.querySelectorAll('.attach-drop button')].some((b) => b.textContent.trim() === 'Upload file…'); })()"));
+      await step('every line can have its own section', () => js("document.querySelectorAll('.modal .item-row .item-section').length >= 1 && document.querySelector('.item-section option:nth-child(2)') !== null"));
       await wait(600);
       await shot('08d-expense-upload');
       await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);

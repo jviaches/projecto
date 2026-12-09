@@ -622,7 +622,10 @@ input.invalid { border-color: var(--red); }
 .item-url { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .item-url input { border-color: transparent; background: transparent; font-size: 12px; padding: 2px 4px; }
 .item-url input:hover { border-color: var(--line); }
+.item-url .item-section { margin-left: auto; width: auto; max-width: 150px; padding: 2px 6px; font-size: 12px; color: var(--text-2); }
+.item-url input { min-width: 0; flex: 1; }
 .item-url input:focus { background: var(--surface); }
+.table td .cell-sub { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 1px; }
 .item-total { text-align: right; padding-top: 7px; font-weight: 500; }
 .item-actions { display: flex; justify-content: flex-end; }
 .item-actions .icon-btn { width: 26px; height: 30px; }

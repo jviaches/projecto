@@ -310,6 +310,12 @@ const MIGRATIONS = [
   ALTER TABLE projects ADD COLUMN website TEXT;
   ALTER TABLE projects ADD COLUMN folder TEXT;
   `,
+  // 9: every invoice line has its own section, so one invoice can be spread over several sections
+  `
+  ALTER TABLE invoice_items ADD COLUMN section_id INTEGER REFERENCES sections(id) ON DELETE SET NULL;
+  UPDATE invoice_items SET section_id = (SELECT section_id FROM invoices WHERE invoices.id = invoice_items.invoice_id);
+  CREATE INDEX idx_items_section ON invoice_items(section_id);
+  `,
 ];
 
 /** A web address typed by the user: adds https:// when missing, accepts only http(s). Empty means none. */
@@ -515,12 +521,9 @@ class Repo {
 
   /** Totals per currency: income/expense, paid and outstanding. Cancelled and draft are excluded. */
   invoiceTotals(projectId, sectionId) {
+    if (sectionId !== undefined) return this.sectionInvoiceTotals(projectId, sectionId);
     const where = ['project_id = ?', "status IN ('open','paid')"];
     const params = [projectId];
-    if (sectionId !== undefined) {
-      if (sectionId === null) where.push('section_id IS NULL');
-      else { where.push('section_id = ?'); params.push(sectionId); }
-    }
     const rows = this.all(
       `SELECT currency, kind, status,
          SUM(amount + tax) AS total,
@@ -538,6 +541,24 @@ class Repo {
       if (r.status === 'paid') c[`${r.kind}Paid`] += r.total;
       else c[`${r.kind}Outstanding`] += r.total;
       c.overdue += r.overdue;
+    }
+    return Object.values(out);
+  }
+
+  /** The same totals for one section: an invoice spread over sections counts only the lines (and their share of the tax) that are in it. */
+  sectionInvoiceTotals(projectId, sectionId) {
+    const out = {};
+    for (const inv of this.listInvoices(projectId, { sectionId })) {
+      if (!['open', 'paid'].includes(inv.status)) continue;
+      const c = (out[inv.currency] ??= {
+        currency: inv.currency, income: 0, expense: 0, incomePaid: 0, expensePaid: 0,
+        incomeOutstanding: 0, expenseOutstanding: 0, overdue: 0,
+      });
+      const total = inv.amount + inv.tax;
+      c[inv.kind] += total;
+      if (inv.status === 'paid') c[`${inv.kind}Paid`] += total;
+      else c[`${inv.kind}Outstanding`] += total;
+      if (inv.overdue) c.overdue += total;
     }
     return Object.values(out);
   }
@@ -685,7 +706,7 @@ class Repo {
         `SELECT
           (SELECT COUNT(*) FROM files WHERE section_id = ?1 AND deleted_at IS NULL) AS files,
           (SELECT COUNT(*) FROM files WHERE section_id = ?1 AND deleted_at IS NOT NULL) AS trashed_files,
-          (SELECT COUNT(*) FROM invoices WHERE section_id = ?1) AS invoices,
+          (SELECT COUNT(DISTINCT invoice_id) FROM invoice_items WHERE section_id = ?1) AS invoices,
           (SELECT COUNT(*) FROM tasks WHERE section_id = ?1) AS tasks,
           (SELECT COUNT(*) FROM notes WHERE section_id = ?1) AS notes,
           (SELECT COUNT(*) FROM time_entries WHERE section_id = ?1) AS time_entries`,
@@ -1013,26 +1034,58 @@ class Repo {
   }
 
   // ---------- invoices ----------
+  /**
+   * Invoices of a project. Every line has its own section, so an invoice can be spread over several.
+   * With a section, only invoices with a line in it are listed, and the amounts are that section's part:
+   * its lines plus the same share of the tax. `full_amount` / `full_tax` always hold the whole invoice.
+   */
   listInvoices(projectId, { sectionId } = {}) {
-    const where = ['i.project_id = ?'];
-    const params = [projectId];
-    if (sectionId !== undefined && sectionId !== 'all') {
-      if (sectionId === null) where.push('i.section_id IS NULL');
-      else { where.push('i.section_id = ?'); params.push(sectionId); }
-    }
-    return this.all(
-      `SELECT i.*, s.name AS section_name, f.name AS file_name,
-         CASE WHEN i.status = 'open' AND i.due_date IS NOT NULL AND i.due_date < ? THEN 1 ELSE 0 END AS overdue,
-         (SELECT COUNT(*) FROM invoice_items it WHERE it.invoice_id = i.id) AS item_count,
-         (SELECT it.description FROM invoice_items it WHERE it.invoice_id = i.id ORDER BY position LIMIT 1) AS first_item,
-         (SELECT it.image_hash || '.' || it.image_ext FROM invoice_items it WHERE it.invoice_id = i.id AND it.image_hash IS NOT NULL ORDER BY position LIMIT 1) AS first_image
+    const rows = this.all(
+      `SELECT i.*, f.name AS file_name,
+         CASE WHEN i.status = 'open' AND i.due_date IS NOT NULL AND i.due_date < ? THEN 1 ELSE 0 END AS overdue
        FROM invoices i
-       LEFT JOIN sections s ON s.id = i.section_id
        LEFT JOIN files f ON f.id = i.file_id
-       WHERE ${where.join(' AND ')}
+       WHERE i.project_id = ?
        ORDER BY COALESCE(i.issue_date, i.created_at) DESC, i.id DESC`,
-      today(), ...params,
+      today(), projectId,
     );
+    const lines = new Map();
+    for (const it of this.all(
+      `SELECT it.invoice_id, it.section_id, it.total, it.description, it.image_hash, it.image_ext
+       FROM invoice_items it JOIN invoices i ON i.id = it.invoice_id
+       WHERE i.project_id = ? ORDER BY it.invoice_id, it.position, it.id`, projectId,
+    )) {
+      if (!lines.has(it.invoice_id)) lines.set(it.invoice_id, []);
+      lines.get(it.invoice_id).push(it);
+    }
+    const sectionNames = new Map(this.all('SELECT id, name FROM sections WHERE project_id = ?', projectId).map((x) => [x.id, x.name]));
+    const nameOf = (id) => (id === null || id === undefined ? 'General' : sectionNames.get(id) ?? 'General');
+    const scoped = sectionId !== undefined && sectionId !== 'all';
+    const wanted = sectionId === undefined || sectionId === 'all' ? null : sectionId;
+    const out = [];
+    for (const inv of rows) {
+      const all = lines.get(inv.id) ?? [];
+      const mine = scoped ? all.filter((it) => (it.section_id ?? null) === wanted) : all;
+      if (scoped && !mine.length && !(all.length === 0 && (inv.section_id ?? null) === wanted)) continue;
+      const partial = mine.length < all.length;
+      let amount = inv.amount;
+      let tax = inv.tax;
+      if (partial) {
+        amount = Math.round(mine.reduce((n, it) => n + it.total, 0) * 100) / 100;
+        tax = inv.amount ? Math.round(((inv.tax * amount) / inv.amount) * 100) / 100 : 0;
+      }
+      const img = mine.find((it) => it.image_hash);
+      out.push({
+        ...inv,
+        amount, tax, partial, full_amount: inv.amount, full_tax: inv.tax,
+        section_ids: [...new Set(all.map((it) => it.section_id ?? null))],
+        section_name: [...new Set((all.length ? all.map((it) => it.section_id) : [inv.section_id]).map(nameOf))].join(', '),
+        item_count: mine.length,
+        first_item: mine[0]?.description ?? null,
+        first_image: img ? `${img.image_hash}.${img.image_ext}` : null,
+      });
+    }
+    return out;
   }
 
   getInvoice(id) {
@@ -1061,7 +1114,7 @@ class Repo {
   }
 
   /** Validates line items. Returns rows ready to insert plus the subtotal. */
-  normalizeItems(items) {
+  normalizeItems(items, { projectId, defaultSection = null } = {}) {
     if (!Array.isArray(items) || items.length === 0) throw new Error('An invoice needs at least one line item');
     if (items.length > 500) throw new Error('Too many line items (max 500)');
     let subtotal = 0;
@@ -1082,8 +1135,11 @@ class Repo {
       }
       const total = Math.round(quantity * unitPrice * 100) / 100;
       subtotal += total;
+      // a line without a section goes where the invoice goes; an explicit empty value means General
+      const sectionId = it.section_id === undefined ? defaultSection : this.assertSection(projectId, it.section_id);
       return {
         id: it.id ? Number(it.id) : null,
+        section_id: sectionId,
         description,
         quantity: Math.round(quantity * 10000) / 10000,
         unit: emptyToNull(String(it.unit ?? '').trim()),
@@ -1112,6 +1168,7 @@ class Repo {
       if (b.description !== r.description) diffs.push(`description "${b.description}" → "${r.description}"`);
       if (b.quantity !== r.quantity || (b.unit ?? null) !== r.unit) diffs.push(`quantity ${fmtQty(b.quantity)}${b.unit ? ` ${b.unit}` : ''} → ${fmtQty(r.quantity)}${r.unit ? ` ${r.unit}` : ''}`);
       if (b.unit_price !== r.unit_price) diffs.push(`price ${money(b.unit_price, currency)} → ${money(r.unit_price, currency)}`);
+      if ((b.section_id ?? null) !== r.section_id) diffs.push(`section ${this.sectionName(b.section_id)} → ${this.sectionName(r.section_id)}`);
       if ((b.url ?? null) !== r.url) diffs.push(r.url ? (b.url ? 'link changed' : 'link added') : 'link removed');
       if ((b.image_hash ?? null) !== r.image_hash) diffs.push(r.image_hash ? (b.image_hash ? 'image replaced' : 'image added') : 'image removed');
       if (diffs.length) changes.push(`Changed item "${r.description}": ${diffs.join(', ')}`);
@@ -1122,9 +1179,9 @@ class Repo {
 
     this.run('DELETE FROM invoice_items WHERE invoice_id = ?', invoiceId);
     rows.forEach((r, i) => this.run(
-      `INSERT INTO invoice_items (invoice_id, position, description, quantity, unit, unit_price, total, url, image_hash, image_name, image_ext, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      invoiceId, i, r.description, r.quantity, r.unit, r.unit_price, r.total, r.url, r.image_hash, r.image_name, r.image_ext, now(),
+      `INSERT INTO invoice_items (invoice_id, position, description, quantity, unit, unit_price, total, url, image_hash, image_name, image_ext, section_id, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      invoiceId, i, r.description, r.quantity, r.unit, r.unit_price, r.total, r.url, r.image_hash, r.image_name, r.image_ext, r.section_id, now(),
     ));
     return changes;
   }
@@ -1163,7 +1220,9 @@ class Repo {
     if (!project) throw new Error('Project not found');
     const d = this.normalizeInvoice(projectId, { kind: 'expense', status: 'open', tax: 0, ...data });
     const items = data.items ?? [{ description: 'Amount', quantity: 1, unit_price: d.amount ?? 0 }];
-    const { rows, subtotal } = this.normalizeItems(items);
+    const { rows, subtotal } = this.normalizeItems(items, { projectId, defaultSection: d.section_id ?? null });
+    // when every line is in one section, that is the invoice's section; a mixed invoice keeps the one it was given
+    if (rows.every((x) => x.section_id === rows[0].section_id)) d.section_id = rows[0].section_id;
     const currency = d.currency || project.currency;
     const ts = now();
     return this.tx(() => {
@@ -1193,7 +1252,10 @@ class Repo {
       delete d.amount; // derived from the items
       let itemChanges = [];
       if ('items' in patch) {
-        const { rows, subtotal } = this.normalizeItems(patch.items);
+        const { rows, subtotal } = this.normalizeItems(patch.items, {
+          projectId: before.project_id, defaultSection: 'section_id' in d ? d.section_id : before.section_id,
+        });
+        if (rows.every((x) => x.section_id === rows[0].section_id)) d.section_id = rows[0].section_id;
         const own = new Set(this.listItems(id).map((x) => x.id));
         for (const r of rows) if (r.id && !own.has(r.id)) r.id = null; // ids from elsewhere count as new lines
         itemChanges = this.writeItems(id, rows, d.currency || before.currency);
@@ -1720,17 +1782,18 @@ class Repo {
       `SELECT i.*, ${dateExpr} AS date,
          p.name AS project_name, p.business AS project_business, p.status AS project_status, p.archived AS project_archived,
          p.color AS project_color, p.image_hash AS project_image_hash, p.image_ext AS project_image_ext,
-         s.name AS section_name,
+         (SELECT group_concat(n, ', ') FROM (SELECT DISTINCT COALESCE(s2.name, 'General') AS n FROM invoice_items it2
+            LEFT JOIN sections s2 ON s2.id = it2.section_id WHERE it2.invoice_id = i.id)) AS section_name,
          CASE WHEN i.status = 'open' AND i.due_date IS NOT NULL AND i.due_date < ? THEN 1 ELSE 0 END AS overdue,
          (SELECT COUNT(*) FROM invoice_items it WHERE it.invoice_id = i.id) AS item_count,
          (SELECT it.description FROM invoice_items it WHERE it.invoice_id = i.id ORDER BY position LIMIT 1) AS first_item
        FROM invoices i
        JOIN projects p ON p.id = i.project_id
-       LEFT JOIN sections s ON s.id = i.section_id
        ${sql ? `WHERE ${sql}` : ''}
        ORDER BY date DESC, i.id DESC`,
       today(), ...params,
     );
+    for (const inv of invoices) if (inv.section_name === 'General') inv.section_name = null;
     if (f.withItems) for (const inv of invoices) inv.items = this.listItems(inv.id);
 
     const blank = () => ({ count: 0, subtotal: 0, tax: 0, total: 0 });

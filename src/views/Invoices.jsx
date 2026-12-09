@@ -154,7 +154,10 @@ export default function InvoicesTab({ project, section, focus }) {
                     {i.due_date && <span className={i.overdue ? 'text-red' : 'muted'}>due {fmtDate(i.due_date)}</span>}
                   </td>
                   <td>{statusBadge(i)}</td>
-                  <td className={`right num nowrap ${i.kind === 'income' ? 'text-green' : ''}`}>{i.kind === 'expense' ? '−' : ''}{fmtMoney(i.amount + i.tax, i.currency)}</td>
+                  <td className={`right num nowrap ${i.kind === 'income' ? 'text-green' : ''}`}>
+                    {i.kind === 'expense' ? '−' : ''}{fmtMoney(i.amount + i.tax, i.currency)}
+                    {i.partial && <span className="cell-sub muted" title="This section's part of the invoice">of {fmtMoney(i.full_amount + i.full_tax, i.currency)}</span>}
+                  </td>
                   <td className="row-actions" onClick={(e) => e.stopPropagation()}>
                     {i.status === 'open' && <Button size="sm" icon="check" onClick={() => markPaid(i)}>Paid</Button>}
                     <Menu items={[
@@ -191,9 +194,9 @@ const savePdf = (id, error, toast) => sys.saveInvoicePdf(id)
   .catch(error);
 
 let keySeq = 0;
-const newLine = (over = {}) => ({ key: `n${++keySeq}`, id: null, description: '', quantity: '1', unit: '', unit_price: '', url: '', image: null, ...over });
+const newLine = (over = {}) => ({ key: `n${++keySeq}`, id: null, description: '', quantity: '1', unit: '', unit_price: '', url: '', image: null, section_id: '', ...over });
 const fromItem = (it) => ({
-  key: `i${it.id}`, id: it.id, description: it.description, quantity: String(it.quantity), unit: it.unit || '',
+  key: `i${it.id}`, id: it.id, description: it.description, quantity: String(it.quantity), unit: it.unit || '', section_id: it.section_id ?? '',
   unit_price: String(it.unit_price), url: it.url || '', image: it.image_hash ? { hash: it.image_hash, ext: it.image_ext, name: it.image_name } : null,
 });
 
@@ -213,7 +216,7 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
     file_id: invoice?.file_id ?? '',
     notes: invoice?.notes || '',
   }));
-  const [items, setItems] = useState(() => (invoice?.items?.length ? invoice.items.map(fromItem) : [newLine()]));
+  const [items, setItems] = useState(() => (invoice?.items?.length ? invoice.items.map(fromItem) : [newLine({ section_id: f.section_id })]));
   const subtotal = round2(items.reduce((s, it) => s + lineTotal(it), 0));
   const [tax, setTax] = useState(() => (invoice ? String(invoice.tax || '') : ''));
   const [taxRate, setTaxRate] = useState(() => {
@@ -232,13 +235,19 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
   const total = round2(subtotal + effectiveTax);
 
   const updateItem = (key, patch) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
-  const addItem = () => { setItems((xs) => [...xs, newLine()]); setTimeout(() => lastDesc.current?.focus(), 0); };
+  const addItem = () => { setItems((xs) => [...xs, newLine({ section_id: f.section_id })]); setTimeout(() => lastDesc.current?.focus(), 0); };
   const removeItem = async (key) => {
     const line = items.find((x) => x.key === key);
     // an untouched blank line has nothing to lose, so it goes without a question
     const filled = line && (line.description?.trim() || num(line.unit_price) || line.url?.trim() || line.image);
     if (filled && !(await confirm({ title: 'Remove this line?', message: line.description?.trim() || 'This line will be removed from the invoice.', danger: true }))) return;
-    setItems((xs) => (xs.length > 1 ? xs.filter((x) => x.key !== key) : [newLine()]));
+    setItems((xs) => (xs.length > 1 ? xs.filter((x) => x.key !== key) : [newLine({ section_id: f.section_id })]));
+  };
+  // Lines that were in the invoice's section follow it when it changes; lines set to another section stay put
+  const changeSection = (e) => {
+    const next = e.target.value;
+    setItems((xs) => xs.map((x) => (String(x.section_id) === String(f.section_id) ? { ...x, section_id: next } : x)));
+    setF((x) => ({ ...x, section_id: next }));
   };
   const moveItem = (key, dir) => setItems((xs) => {
     const i = xs.findIndex((x) => x.key === key);
@@ -263,6 +272,7 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
         items: filled.map((it) => ({
           id: it.id, description: it.description, quantity: it.quantity, unit: it.unit, unit_price: it.unit_price, url: it.url,
           image_hash: it.image?.hash ?? null, image_ext: it.image?.ext ?? null, image_name: it.image?.name ?? null,
+          section_id: it.section_id === '' || it.section_id === null ? null : Number(it.section_id),
         })),
       };
       if (attachPath) {
@@ -340,6 +350,13 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
                   <input value={it.url} placeholder="Link (optional), e.g. product page" onChange={(e) => updateItem(it.key, { url: e.target.value })}
                     aria-label={`Line ${idx + 1} link`} />
                   {/^https?:\/\/\S+\.\S+/.test(it.url) && <a href={it.url} target="_blank" rel="noreferrer" className="link small">open</a>}
+                  {project.sections.length > 0 && (
+                    <select className="item-section" value={it.section_id} onChange={(e) => updateItem(it.key, { section_id: e.target.value })}
+                      aria-label={`Line ${idx + 1} section`} title="Section this line belongs to">
+                      <option value="">General</option>
+                      {project.sections.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                  )}
                 </div>
               </div>
               <input className="right num" value={it.quantity} inputMode="decimal" onChange={(e) => updateItem(it.key, { quantity: e.target.value })} aria-label={`Line ${idx + 1} quantity`} />
@@ -376,8 +393,8 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
         </div>
 
         <div className="form-grid four">
-          <Field label="Section">
-            <select value={f.section_id} onChange={set('section_id')}>
+          <Field label="Section" hint={project.sections.length ? 'Each line can also go to its own section' : undefined}>
+            <select value={f.section_id} onChange={changeSection}>
               <option value="">General</option>
               {project.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -407,7 +424,7 @@ function InvoiceModal({ project, section, invoice, defaults, onClose, onSaved })
           <Field label="Notes" span={income ? 2 : 4} hint={income ? 'Printed on the PDF' : undefined}><textarea rows={2} value={f.notes} onChange={set('notes')} /></Field>
         </div>
       </form>
-      {invoice && <p className="muted small">Section shown: {sectionLabel(project, invoice.section_id ?? null)} · Created {fmtDate(invoice.created_at)}{invoice.paid_at ? ` · Paid ${fmtDate(invoice.paid_at)}` : ''}</p>}
+      {invoice && <p className="muted small">Sections: {[...new Set(invoice.items.map((it) => sectionLabel(project, it.section_id ?? null)))].join(', ')} · Created {fmtDate(invoice.created_at)}{invoice.paid_at ? ` · Paid ${fmtDate(invoice.paid_at)}` : ''}</p>}
     </Modal>
   );
 }

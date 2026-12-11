@@ -777,3 +777,26 @@ test('an invoice can be spread over sections: filters, shares of the tax, sectio
     assert.deepEqual(repo.getInvoice(split.id).items.map((x) => x.section_id), [null, null, null]);
   } finally { cleanup(); }
 });
+
+test('time spent on a project in a time frame', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const p = repo.createProject({ name: 'Shed', hourly_rate: 60 });
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const now = new Date();
+    const today = iso(now);
+    const lastMonth = iso(new Date(now.getFullYear(), now.getMonth() - 1, 15));
+    repo.createTimeEntry(p.id, { date: today, minutes: 90 });
+    repo.createTimeEntry(p.id, { date: lastMonth, minutes: 60, billable: 0 });
+    repo.createTimeEntry(p.id, { date: '2001-05-05', minutes: 30 });
+    // this month is the default
+    const month = repo.projectTime(p.id);
+    assert.deepEqual([month.total, month.billable, month.value, month.entries, month.days], [90, 90, 90, 1, 1]);
+    const prev = repo.projectTime(p.id, { range: 'lastmonth' });
+    assert.deepEqual([prev.total, prev.billable], [60, 0]);
+    assert.equal(repo.projectTime(p.id, { range: 'all' }).total, 180);
+    assert.equal(repo.projectTime(p.id, { range: 'custom', from: '2001-05-05', to: '2001-05-05' }).total, 30);
+    assert.equal(repo.projectTime(p.id, { range: 'custom', to: lastMonth }).total, 90);
+    assert.throws(() => repo.projectTime(p.id, { range: 'decade' }), /Unknown period/);
+  } finally { cleanup(); }
+});

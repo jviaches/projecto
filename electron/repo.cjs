@@ -1581,6 +1581,36 @@ class Repo {
     return s;
   }
 
+  /**
+   * Time spent on a project in a time frame: 'week', 'month', 'lastmonth', 'year', 'all',
+   * or 'custom' with from / to (YYYY-MM-DD, both inclusive, either may be left out).
+   */
+  projectTime(projectId, { range = 'month', from, to } = {}) {
+    const p = this.get('SELECT hourly_rate, currency FROM projects WHERE id = ?', projectId);
+    if (!p) throw new Error('Project not found');
+    const periods = {
+      week: () => [weekStart()],
+      month: () => [monthStart()],
+      lastmonth: () => { const end = addDays(monthStart(), -1); return [`${end.slice(0, 7)}-01`, end]; },
+      year: () => [`${new Date().getFullYear()}-01-01`],
+      all: () => [],
+      custom: () => [from, to],
+    };
+    if (!Object.hasOwn(periods, range)) throw new Error('Unknown period');
+    const [start, end] = periods[range]().map((d) => (ISO_DATE.test(d || '') ? d : null));
+    const s = this.get(
+      `SELECT COALESCE(SUM(minutes),0) AS total,
+         COALESCE(SUM(CASE WHEN billable = 1 THEN minutes END),0) AS billable,
+         COUNT(*) AS entries, COUNT(DISTINCT date) AS days
+       FROM time_entries WHERE project_id = ?1 AND (?2 IS NULL OR date >= ?2) AND (?3 IS NULL OR date <= ?3)`,
+      projectId, start ?? null, end ?? null,
+    );
+    s.rate = p.hourly_rate;
+    s.currency = p.currency;
+    s.value = p.hourly_rate ? Math.round((s.billable / 60) * p.hourly_rate * 100) / 100 : null;
+    return s;
+  }
+
   /** Hours charts for one project: per week (billable or not), per weekday, and per day for the activity calendar. */
   timeStats(projectId) {
     if (!this.get('SELECT id FROM projects WHERE id = ?', projectId)) throw new Error('Project not found');

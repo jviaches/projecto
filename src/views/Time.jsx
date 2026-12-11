@@ -131,6 +131,49 @@ function LogForm({ project, tasks, section }) {
   );
 }
 
+const PERIODS = [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['year', 'This year'], ['all', 'All time'], ['custom', 'Custom dates']];
+const PERIOD_KEY = 'projecto.projecttimerange';
+
+/** How much time went into the project in a chosen time frame (this month unless another was picked). */
+function PeriodTime({ project, summary: s }) {
+  const [range, setRange] = useState(() => {
+    const saved = localStorage.getItem(PERIOD_KEY);
+    return PERIODS.some(([k]) => k === saved) ? saved : 'month';
+  });
+  const [from, setFrom] = useState(() => `${todayISO().slice(0, 7)}-01`);
+  const [to, setTo] = useState(todayISO);
+  const period = useData(() => api('projectTime', project.id, { range, from, to }), [project.id, range, from, to]);
+  const d = period.data;
+  const pick = (v) => { localStorage.setItem(PERIOD_KEY, v); setRange(v); };
+  return (
+    <div className={`money-strip-group time-strip ${period.loading ? 'is-refreshing' : ''}`}>
+      <div className="ms period-pick">
+        <span>Time frame</span>
+        <select value={range} onChange={(e) => pick(e.target.value)} aria-label="Time frame">
+          {PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        {range === 'custom' && (
+          <>
+            <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
+            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+          </>
+        )}
+      </div>
+      <div className="ms period-total">
+        <span>Time spent</span>
+        <strong>{d ? fmtMinutes(d.total) : '…'}</strong>
+        {d && <span>{d.days} day{d.days === 1 ? '' : 's'} · {d.entries} entr{d.entries === 1 ? 'y' : 'ies'}</span>}
+      </div>
+      <div className="ms"><span>Billable</span><strong>{d ? fmtMinutes(d.billable) : '…'}</strong></div>
+      <div className="ms">
+        <span>{s.rate ? `Value at ${fmtMoney(s.rate, s.currency)}/h` : 'Value'}</span>
+        {s.rate ? <strong className="text-green">{d ? fmtMoney(d.value, s.currency) : '…'}</strong> : <span>Set an hourly rate in Edit</span>}
+      </div>
+      <div className="ms"><span>All time</span><strong>{fmtMinutes(s.total)}</strong></div>
+    </div>
+  );
+}
+
 export default function TimeTab({ project, section }) {
   const { bump } = useRev();
   const { error, confirm } = useFeedback();
@@ -162,18 +205,7 @@ export default function TimeTab({ project, section }) {
       <TimerCard project={project} tasks={tasks.data} section={section} />
       <LogForm project={project} tasks={tasks.data} section={section} />
 
-      {s && s.entries > 0 && (
-        <div className="money-strip-group time-strip">
-          <div className="ms"><span>Total</span><strong>{fmtMinutes(s.total)}</strong></div>
-          <div className="ms"><span>This week</span><strong>{fmtMinutes(s.week)}</strong></div>
-          <div className="ms"><span>This month</span><strong>{fmtMinutes(s.month)}</strong></div>
-          <div className="ms"><span>Billable</span><strong>{fmtMinutes(s.billable)}</strong></div>
-          <div className="ms">
-            <span>{s.rate ? `Value at ${fmtMoney(s.rate, s.currency)}/h` : 'Value'}</span>
-            {s.rate ? <strong className="text-green">{fmtMoney(s.value, s.currency)}</strong> : <span className="muted small">Set an hourly rate in Edit</span>}
-          </div>
-        </div>
-      )}
+      {s && s.entries > 0 && <PeriodTime project={project} summary={s} />}
 
       {s && s.entries > 0 && <TimeCharts project={project} summary={s} />}
 

@@ -63,6 +63,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.5" date="2026-12-13">
+      <description>
+        <ul>
+          <li>A Tasks screen with one board for the tasks of all projects.</li>
+          <li>Time spent on a project in a chosen time frame on the Time tab.</li>
+          <li>One invoice or expense can be spread over several sections, line by line.</li>
+          <li>A clearer way to attach a receipt or bill to an expense, including drag and drop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.4" date="2026-12-08">
       <description>
         <ul>

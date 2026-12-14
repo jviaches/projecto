@@ -3,7 +3,7 @@ import { api, useData, useRev, fmtDate, fmtMinutes, todayISO } from '../api.js';
 import { useTimer, useTimerActions } from './Time.jsx';
 import { Icon, Button, IconButton, Badge, Empty, Field, Modal, Loading, ErrorBox, useFeedback } from '../ui.jsx';
 
-const COLUMNS = [
+export const COLUMNS = [
   { id: 'todo', label: 'To do' },
   { id: 'doing', label: 'In progress' },
   { id: 'done', label: 'Done' },
@@ -83,7 +83,7 @@ export default function TasksTab({ project, section }) {
   );
 }
 
-function TaskModal({ project, task, onClose, onSaved }) {
+export function TaskModal({ project, task, onClose, onSaved }) {
   const { error, confirm } = useFeedback();
   const [f, setF] = useState({
     title: task.title, details: task.details || '', status: task.status, priority: task.priority,

@@ -32,7 +32,7 @@ const API_METHODS = new Set([
   'listFiles', 'getFile', 'addFiles', 'addVersion', 'restoreVersion', 'updateFile', 'deleteFile', 'restoreFile', 'purgeFile',
   'listInvoices', 'getInvoice', 'invoiceTotals', 'createInvoice', 'updateInvoice', 'deleteInvoice', 'storeImage', 'getBusinessProfile', 'setBusinessProfile',
   'listPdfComments', 'pdfCommentCounts', 'addPdfComment', 'updatePdfComment', 'deletePdfComment',
-  'listTasks', 'createTask', 'updateTask', 'deleteTask',
+  'listTasks', 'allTasks', 'createTask', 'updateTask', 'deleteTask',
   'listNotes', 'getNote', 'createNote', 'updateNote', 'deleteNote',
   'listActivity', 'countActivity', 'activityPage', 'report',
   'listTimeEntries', 'createTimeEntry', 'updateTimeEntry', 'deleteTimeEntry', 'timeSummary', 'projectTime', 'timeStats', 'overviewTime', 'overviewMoney',

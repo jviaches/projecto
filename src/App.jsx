@@ -3,6 +3,7 @@ import { api, sys, DataContext, useData, useRev, onOpenedFileChanged, onUpdateSt
 import { FeedbackProvider, useFeedback, Icon, IconButton, Modal, Button, ProjectAvatar, FavoriteButton, Field, ImagePicker } from './ui.jsx';
 import Home from './views/Home.jsx';
 import Reports from './views/Reports.jsx';
+import AllTasks from './views/AllTasks.jsx';
 import ProjectView, { ProjectModal } from './views/Project.jsx';
 import { useTimer, useTimerActions } from './views/Time.jsx';
 import { fmtClock } from './api.js';
@@ -79,6 +80,9 @@ function Shell() {
           <button type="button" className={`side-link ${route.view === 'home' ? 'active' : ''}`} onClick={() => go({ view: 'home' })}>
             <Icon name="home" /> Overview
           </button>
+          <button type="button" className={`side-link ${route.view === 'tasks' ? 'active' : ''}`} onClick={() => go({ view: 'tasks' })}>
+            <Icon name="checkSquare" /> Tasks
+          </button>
           <button type="button" className={`side-link ${route.view === 'reports' ? 'active' : ''}`} onClick={() => go({ view: 'reports' })}>
             <Icon name="chart" /> Reports
           </button>
@@ -129,6 +133,7 @@ function Shell() {
       <div className="content">
         <main className="main">
           {route.view === 'home' && <Home openProject={openProject} onNew={() => setCreating(true)} />}
+          {route.view === 'tasks' && <AllTasks openProject={openProject} />}
           {route.view === 'reports' && <Reports openProject={openProject} />}
           {route.view === 'project' && (
             <ProjectView key={route.id} route={route} setRoute={setRoute} onDeleted={() => { setRoute({ view: 'home' }); bump(); }} />

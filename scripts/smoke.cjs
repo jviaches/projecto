@@ -779,6 +779,20 @@ module.exports = function smoke(win, repo) {
       await step('pdf written', () => pdf.subarray(0, 4).toString() === '%PDF' && pdf.length > 10000);
       await js("document.querySelector('.main').scrollTo(0, 0)");
       await shot('14f-business-this-year');
+      // Tasks of every project on one board
+      await step('open the tasks screen', () => click('Tasks', '.side-link'));
+      await wait(600);
+      const openTasks = repo.allTasks();
+      await step('board shows the tasks of all projects', () => js(`document.querySelectorAll('.project-task').length === ${openTasks.length} && document.querySelectorAll('.project-task .avatar').length === ${openTasks.length}`));
+      await step('each project has its own color', () => js(`(() => { const m = new Map(); for (const c of document.querySelectorAll('.project-task')) m.set(c.querySelector('.task-project').textContent, c.style.getPropertyValue('--project')); return m.size > 1 && new Set(m.values()).size === m.size; })()`));
+      await shot('15-all-tasks');
+      const moving = openTasks.find((x) => x.status === 'todo');
+      await js(`(() => { const c = [...document.querySelectorAll('.column[data-status=todo] .project-task')].find((e) => e.querySelector('.task-title').textContent === ${JSON.stringify(moving.title)}); c.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() })); return true; })()`);
+      await wait(150);
+      await js("(() => { document.querySelector('.column[data-status=doing]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() })); return true; })()");
+      await wait(600);
+      await step('moving a card updates the task in its project', () => repo.listTasks(moving.project_id).find((x) => x.id === moving.id).status === 'doing');
+      await shot('15b-all-tasks-moved');
     } catch (e) {
       errors.push(`smoke crashed: ${e.stack || e}`);
     }

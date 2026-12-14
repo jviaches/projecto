@@ -800,3 +800,19 @@ test('time spent on a project in a time frame', () => {
     assert.throws(() => repo.projectTime(p.id, { range: 'decade' }), /Unknown period/);
   } finally { cleanup(); }
 });
+
+test('tasks of all projects on one list; archived projects are left out', () => {
+  const { repo, cleanup } = setup();
+  try {
+    const a = repo.createProject({ name: 'Alpha', sections: ['Wiring'] });
+    const b = repo.createProject({ name: 'Beta', business: 0 });
+    const t = repo.createTask(a.id, { title: 'Run cable', section_id: a.sections[0].id });
+    repo.createTask(b.id, { title: 'Paint', priority: 'high' });
+    assert.deepEqual(repo.allTasks().map((x) => [x.title, x.project_name, x.section_name, x.project_business]),
+      [['Paint', 'Beta', null, 0], ['Run cable', 'Alpha', 'Wiring', 1]]);
+    repo.updateTask(t.id, { status: 'done' });
+    assert.equal(repo.listTasks(a.id)[0].status, 'done');
+    repo.updateProject(b.id, { archived: 1 });
+    assert.deepEqual(repo.allTasks().map((x) => x.title), ['Run cable']);
+  } finally { cleanup(); }
+});

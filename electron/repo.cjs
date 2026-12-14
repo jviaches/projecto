@@ -1336,6 +1336,18 @@ class Repo {
     });
   }
 
+  /** The tasks of every project that is not archived, for the board across projects. */
+  allTasks() {
+    return this.all(
+      `SELECT t.*, s.name AS section_name, p.name AS project_name, p.business AS project_business,
+         (SELECT COALESCE(SUM(minutes),0) FROM time_entries e WHERE e.task_id = t.id) AS logged_minutes
+       FROM tasks t JOIN projects p ON p.id = t.project_id LEFT JOIN sections s ON s.id = t.section_id
+       WHERE p.archived = 0
+       ORDER BY CASE t.priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                t.due_date IS NULL, t.due_date, t.id DESC`,
+    );
+  }
+
   updateTask(id, patch) {
     return this.tx(() => {
       const before = this.get('SELECT * FROM tasks WHERE id = ?', id);

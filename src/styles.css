@@ -481,6 +481,12 @@ a.icon-btn { text-decoration: none; color: inherit; display: inline-flex; align-
 .task { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; cursor: grab; box-shadow: var(--shadow); }
 .task:hover { border-color: var(--line-strong); }
 .task.done .task-title { text-decoration: line-through; color: var(--muted); }
+/* the board across projects: each card carries its project's color and logo */
+.project-task { border-left: 4px solid var(--project); background: color-mix(in srgb, var(--project) 9%, var(--surface)); }
+.project-task:hover { border-color: var(--project); }
+.task-project { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 0; background: none; padding: 0; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.task-project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-project:hover span { text-decoration: underline; }
 .check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; padding: 0; margin-top: 1px; color: #fff; }
 .check:hover { border-color: var(--accent); }
 .check.on { background: var(--accent); border-color: var(--accent); }

@@ -793,6 +793,26 @@ module.exports = function smoke(win, repo) {
       await wait(600);
       await step('moving a card updates the task in its project', () => repo.listTasks(moving.project_id).find((x) => x.id === moving.id).status === 'doing');
       await shot('15b-all-tasks-moved');
+      // Time can be logged from the task dialog
+      const title = JSON.stringify(moving.title);
+      const loggedOn = () => repo.listTasks(moving.project_id).find((x) => x.id === moving.id).logged_minutes;
+      const fillInput = (selector, value) => js(`(() => { const i = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      const openTask = () => js(`(() => { [...document.querySelectorAll('.project-task')].find((e) => e.querySelector('.task-title').textContent === ${title}).click(); return true; })()`);
+      const startMinutes = loggedOn();
+      await step('open a task from the board', openTask);
+      await wait(500);
+      await step('type a duration in the task dialog', () => fillInput('.task-log input[aria-label=Duration]', '45m'));
+      await wait(200);
+      await step('press Log time', () => click('Log time', '.task-log button'));
+      await wait(700);
+      await step('time is logged on the task and the dialog stays open', () => loggedOn() === startMinutes + 45 && js("!!document.querySelector('.task-log')"));
+      await step('the dialog shows the new total and an empty duration', () => js(`document.querySelector('.task-log header strong').textContent !== '0m' && document.querySelector('.task-log input[aria-label=Duration]').value === ''`));
+      await shot('15c-task-log-time');
+      await step('type a duration and leave it', () => fillInput('.task-log input[aria-label=Duration]', '0:15'));
+      await wait(200);
+      await step('Save logs the typed time too', () => click('Save & log time', '.modal-foot button'));
+      await wait(700);
+      await step('both entries are on the task', () => loggedOn() === startMinutes + 60 && js("!document.querySelector('.task-log')"));
     } catch (e) {
       errors.push(`smoke crashed: ${e.stack || e}`);
     }

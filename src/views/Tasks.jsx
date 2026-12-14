@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, useData, useRev, fmtDate, fmtMinutes, todayISO } from '../api.js';
+import { api, useData, useRev, fmtDate, fmtMinutes, fmtClock, parseDuration, todayISO } from '../api.js';
 import { useTimer, useTimerActions } from './Time.jsx';
 import { Icon, Button, IconButton, Badge, Empty, Field, Modal, Loading, ErrorBox, useFeedback } from '../ui.jsx';
 
@@ -84,15 +84,55 @@ export default function TasksTab({ project, section }) {
 }
 
 export function TaskModal({ project, task, onClose, onSaved }) {
-  const { error, confirm } = useFeedback();
+  const { error, confirm, toast } = useFeedback();
+  const { bump } = useRev();
   const [f, setF] = useState({
     title: task.title, details: task.details || '', status: task.status, priority: task.priority,
     due_date: task.due_date || '', section_id: task.section_id ?? '',
   });
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const save = (e) => {
+  const [log, setLog] = useState({ date: todayISO(), duration: '', description: '', billable: true });
+  const minutes = parseDuration(log.duration);
+  const pending = log.duration.trim() !== '';
+  // read again so the total follows time logged or a timer stopped while the dialog is open
+  const tasks = useData(() => api('listTasks', project.id, {}), [project.id]);
+  const logged = tasks.data?.find((x) => x.id === task.id)?.logged_minutes ?? task.logged_minutes ?? 0;
+  const { timer, elapsed } = useTimer();
+  const { start, stop } = useTimerActions();
+  const timing = timer?.task_id === task.id;
+  const badDuration = () => error(new Error('Enter a duration such as 1:30, 1.5h or 45m'));
+  const addTime = async () => {
+    const entry = log;
+    setLog((x) => ({ ...x, duration: '', description: '' })); // emptied first so a second click cannot log it twice
+    try {
+      await api('createTimeEntry', project.id, {
+        task_id: task.id, date: entry.date, minutes, description: entry.description, billable: entry.billable,
+      });
+      toast(`Logged ${fmtMinutes(minutes)}`, { tone: 'success' });
+      bump();
+      return true;
+    } catch (err) {
+      setLog(entry);
+      error(err);
+      return false;
+    }
+  };
+  const submitTime = (e) => {
+    e.preventDefault();
+    if (!minutes) return badDuration();
+    addTime();
+  };
+  const save = async (e) => {
     e?.preventDefault();
-    api('updateTask', task.id, { ...f, section_id: f.section_id === '' ? null : Number(f.section_id) }).then(onSaved).catch(error);
+    if (pending && !minutes) return badDuration();
+    try {
+      await api('updateTask', task.id, { ...f, section_id: f.section_id === '' ? null : Number(f.section_id) });
+    } catch (err) {
+      return error(err);
+    }
+    // time typed but not yet logged is not thrown away; it goes in after the task so it gets the new section
+    if (pending && !(await addTime())) return;
+    onSaved();
   };
   const remove = async () => {
     if (await confirm({ title: 'Delete this task?', message: `"${task.title}" will be removed. The deletion is recorded in History.`, confirmLabel: 'Delete', danger: true })) {
@@ -103,7 +143,7 @@ export function TaskModal({ project, task, onClose, onSaved }) {
     <Modal title="Task" onClose={onClose} footer={<>
       <Button variant="ghost-danger" icon="trash" className="mr-auto" onClick={remove}>Delete</Button>
       <Button onClick={onClose}>Cancel</Button>
-      <Button variant="primary" onClick={save} disabled={!f.title.trim()}>Save</Button>
+      <Button variant="primary" onClick={save} disabled={!f.title.trim()}>{pending ? 'Save & log time' : 'Save'}</Button>
     </>}>
       <form className="form-grid" onSubmit={save}>
         <Field label="Title" span={2}><input autoFocus value={f.title} onChange={set('title')} /></Field>
@@ -124,6 +164,28 @@ export function TaskModal({ project, task, onClose, onSaved }) {
         </Field>
         <Field label="Details" span={2}><textarea rows={4} value={f.details} onChange={set('details')} /></Field>
       </form>
+      <section className="task-log" aria-label="Time">
+        <header>
+          <span className="field-label">Time spent</span>
+          <strong className="num">{fmtMinutes(logged)}</strong>
+          {timing ? (
+            <Button size="sm" variant="danger" icon="stop" onClick={stop}>Stop timer · {fmtClock(elapsed)}</Button>
+          ) : task.status !== 'done' && (
+            <Button size="sm" icon="play" onClick={() => start(project.id, { task_id: task.id, section_id: task.section_id })}>Start timer</Button>
+          )}
+        </header>
+        <form className="log-form" onSubmit={submitTime}>
+          <input type="date" value={log.date} onChange={(e) => setLog({ ...log, date: e.target.value })} aria-label="Date" />
+          <div className="duration-input">
+            <input value={log.duration} onChange={(e) => setLog({ ...log, duration: e.target.value })} placeholder="1:30" aria-label="Duration"
+              className={pending && !minutes ? 'invalid' : ''} />
+            <span className="muted small">{minutes ? fmtMinutes(minutes) : 'h:mm'}</span>
+          </div>
+          <label className="toggle"><input type="checkbox" checked={log.billable} onChange={(e) => setLog({ ...log, billable: e.target.checked })} />Billable</label>
+          <input className="grow" value={log.description} onChange={(e) => setLog({ ...log, description: e.target.value })} placeholder="What did you do? (optional)" aria-label="Description" />
+          <Button type="submit" icon="plus" disabled={!pending}>Log time</Button>
+        </form>
+      </section>
       <p className="muted small">Created {fmtDate(task.created_at)}{task.completed_at ? ` · Completed ${fmtDate(task.completed_at)}` : ''}</p>
     </Modal>
   );
